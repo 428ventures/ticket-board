@@ -13,7 +13,7 @@ const labels: Record<string, string> = {
   "P1.2-V2": "each column shows its count",
   "P1.2-V3": "the file you found holds the change",
   "P1.2-V4": "by hand: one file",
-  "P1.2-V5": "the heading's new words show",
+  "P1.2-V5": "your new empty-column words show",
   "P1.2-V6": "your note's six fields are filled",
 };
 export function line(row: CheckResult) {

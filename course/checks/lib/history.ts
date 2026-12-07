@@ -28,7 +28,7 @@ export function handPaths(hand: Commit) {
 }
 export function handProblem({ started, hand }: SecondHistory) {
   if (!started) return "Hand in your prediction first.";
-  if (!hand) return "Hand in the heading change with --by-hand.";
+  if (!hand) return "Hand in the empty-column words with --by-hand.";
   return handPaths(hand).length === 1 ? "" : "Hand in just the one file you changed by hand.";
 }
 export function foundProblem({ started, later, hand }: SecondHistory, field: string, files: Set<string>) {

@@ -4,7 +4,7 @@ import { commits } from "./lib/commits";
 import { withTree } from "./lib/worktree";
 import { git, snapshot } from "./lib/repository";
 import { readPage } from "./lib/text";
-import { countProblem, groupingProblem, headingProblem, missingTicket, nameProblem } from "./lib/page";
+import { countProblem, groupingProblem, emptyWordsProblem, missingTicket, nameProblem } from "./lib/page";
 import { foundProblem, handPaths, handProblem, predictionProblem, secondHistory } from "./lib/history";
 import { note, noteProblem } from "./lib/note";
 import { result } from "./lib/result";
@@ -33,7 +33,7 @@ export function checkFirstBoard({ tree, starts, history, data, settings, text }:
     result("P1.1-V6", predictionProblem(history)),
   ];
 }
-export function checkCounts({ tree, starts, history, data, text, headings, repo }: Board) {
+export function checkCounts({ tree, starts, history, data, text, repo }: Board) {
   const values = note(tree.read("course/p1/p1.2.md"));
   const second = secondHistory(history);
   const hand = second.hand;
@@ -44,7 +44,7 @@ export function checkCounts({ tree, starts, history, data, text, headings, repo 
     result("P1.2-V2", countProblem(data.tickets, text)),
     result("P1.2-V3", foundProblem(second, values["What happened"], tree.files)),
     result("P1.2-V4", handProblem(second)),
-    result("P1.2-V5", headingProblem(diff, headings)),
+    result("P1.2-V5", emptyWordsProblem(diff, text)),
     result("P1.2-V6", noteProblem(values)),
   ];
 }

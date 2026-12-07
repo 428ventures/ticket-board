@@ -52,15 +52,15 @@ export function countProblem(tickets: Entry[], text: string) {
   return "";
 }
 
-const codeWords = new Set("const let var return function classname class id h h1 h2 h3 div span main header strong b section export default string title style import from".split(" "));
+const codeWords = new Set("const let var return function classname class id h h1 h2 h3 p div span main header strong b section export default string title style import from".split(" "));
 function words(value: string) {
   return value.toLowerCase().match(/\p{L}+[\p{L}\d]*/gu) ?? [];
 }
-export function headingProblem(diff: string, headings: string) {
+export function emptyWordsProblem(diff: string, text: string) {
   const lines = diff.split("\n");
   const side = (sign: string) => words(lines.filter(s => s.startsWith(sign) && !s.startsWith(sign.repeat(3))).join(" "));
   const removed = new Set(side("-"));
   const added = side("+").filter(word => !removed.has(word) && !codeWords.has(word));
-  const shown = new Set(words(headings));
-  return added.length && added.every(word => shown.has(word)) ? "" : "Show the new words from your by-hand edit in a heading.";
+  const shown = new Set(words(text));
+  return added.length && added.every(word => shown.has(word)) ? "" : "Show the new words from your by-hand edit on the board.";
 }

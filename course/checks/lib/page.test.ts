@@ -7,10 +7,10 @@ const tickets = [
 ];
 const grouped = "open 1 Send another loaf new 2 Red tile sample Blue glaze sample";
 
-it("reads body text and headings without script, style, comments or metadata", async () => {
+it("reads body text without script, style, comments or metadata", async () => {
   const { readPage } = await import("./text");
   expect(readPage("<head><title>noise</title></head><body><!-- note --><h2>Sara&#39;s &amp; Ali</h2><p>Cr&egrave;me&nbsp;  bun</p><script>noise</script><style>noise</style></body>"))
-    .toEqual({ text: "Sara's & Ali Crème bun", headings: "Sara's & Ali" });
+    .toEqual({ text: "Sara's & Ali Crème bun" });
 });
 
 it("flags a blank, default or absent board name", async () => {
@@ -40,13 +40,20 @@ it("requires a standalone count before each populated run", async () => {
   }
 });
 
-it("checks only new letter words from the changed lines inside headings", async () => {
-  const { headingProblem } = await import("./page");
-  const diff = "@@ -1 +1 @@\n-<h1>{name}</h1>\n+return <h1 className='title'>{name} Service queue</h1>";
-  expect(headingProblem(diff.replace(" className='title'", ""), "Our SERVICE queue")).toBe("");
-  expect(headingProblem(diff, "Service")).toBeTruthy();
-  expect(headingProblem("", "Service")).toBeTruthy();
-  expect(headingProblem("+<h1>Queue</h1>", "Queued")).toBeTruthy();
+it("checks the new empty-column words anywhere in the visible page text", async () => {
+  const { emptyWordsProblem } = await import("./page");
+  const { readPage } = await import("./text");
+  const diff = '-<p className="empty">No tickets</p>\n+<p className="empty">Nothing waiting here</p>';
+  const page = (message: string) => readPage("<h1>Board</h1><p>" + message + "</p>").text;
+  expect(emptyWordsProblem(diff, page("Nothing waiting here"))).toBe("");
+  expect(emptyWordsProblem(diff, page("Nothing waiting elsewhere"))).toBeTruthy();
+  expect(emptyWordsProblem(diff, page("No tickets"))).toBeTruthy();
+});
+
+it("requires at least one new word after removing code words", async () => {
+  const { emptyWordsProblem } = await import("./page");
+  expect(emptyWordsProblem("-<div>No tickets</div>\n+return <p>No tickets</p>", "return p No tickets")).toBeTruthy();
+  expect(emptyWordsProblem("", "No tickets")).toBeTruthy();
 });
 
 it("matches the board name with the spaces a reader sees on the page", async () => {

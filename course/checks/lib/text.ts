@@ -16,8 +16,5 @@ export function readPage(html: string) {
   const document = parse(html);
   for (const node of document.querySelectorAll("head,script,style,template,noscript")) node.remove();
   const body = document.querySelector("body") ?? document;
-  return {
-    text: compact(body.structuredText),
-    headings: compact(body.querySelectorAll("h1,h2,h3").map(node => node.structuredText).join(" ")),
-  };
+  return { text: compact(body.structuredText) };
 }

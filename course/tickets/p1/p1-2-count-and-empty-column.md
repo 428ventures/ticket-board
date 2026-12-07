@@ -1,8 +1,8 @@
-# Count the tickets and change the heading
+# Count the tickets and change the words an empty column shows
 
 From the support lead for Juniper Tiles and Orbit Bakery, to the board owner.
 
-We want to see how much work is in each column. Choose heading words that fit your board.
+We want to see how much work is in each column. Choose what the board says when a column has no tickets.
 
 ## Acceptance criteria
 
@@ -10,5 +10,5 @@ We want to see how much work is in each column. Choose heading words that fit yo
 - Ask your assistant to show the number of tickets in each status column. Include empty columns.
 - Find the changed file yourself. Name it in your note.
 - Hand in the count work with `npm run hand-in -- p1.2`.
-- Change the heading words by hand. Hand in that edit on its own with `npm run hand-in -- p1.2 --by-hand`.
+- Search the project for the words an empty column shows. Change those words by hand. Hand in that edit on its own with `npm run hand-in -- p1.2 --by-hand`.
 - Finish your note and hand it in.
