@@ -1,0 +1,6 @@
+{
+  "name": "Ticket board",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "forwardPorts": [3000],
+  "postCreateCommand": "npm install"
+}

@@ -1,0 +1,23 @@
+import { expect, it } from "vitest";
+
+it("selects just the checked notes touched by a push", async () => {
+  const { select } = await import("../registry");
+  expect(select(["app/page.tsx", "course/p1/p1.3.md", "course/learner.json"])).toEqual([]);
+  expect(select(["course/p1/p1.2.md", "course/p1/p1.1.md"])).toEqual(["p1.1", "p1.2"]);
+});
+
+it("formats the hand-in subject and prints the manual page's three commands", async () => {
+  const { message, manual } = await import("../../../scripts/course/hand-in-lines");
+  expect(message("p1.1", false)).toBe("Hand in P1.1");
+  expect(message("p1.1", true)).toBe("Hand in P1.1 (by hand)");
+  expect(manual).toBe('git add -A\ngit commit -m "<why>"\ngit push origin main');
+});
+
+it("links a note to its full commit for HTTPS and SSH copies", async () => {
+  const { noteLink } = await import("../../../scripts/course/hand-in-lines");
+  const sha = "abcd".repeat(10);
+  for (const origin of ["https://github.com/owner/board.git", "git@github.com:owner/board.git", "ssh://git@github.com/owner/board"]) {
+    expect(noteLink(origin, sha, "abcd123", "p1.1")).toBe("https://github.com/owner/board/blob/" + sha + "/course/p1/p1.1.md");
+  }
+  expect(noteLink("file:///copy", sha, "abcd123", "p1.1")).toBe("No GitHub copy yet. Your note at this commit: abcd123 course/p1/p1.1.md");
+});
