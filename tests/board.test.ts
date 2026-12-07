@@ -9,19 +9,22 @@ it("loads the board name and a list of categories", async () => {
   expect(settings.categories.every((name) => typeof name === "string" && name.trim())).toBe(true);
 });
 
-it("has six tickets from each company with consecutive ticket numbers", async () => {
+it("has seven Juniper and five Orbit tickets with consecutive ticket numbers", async () => {
   const { data } = await load();
   expect(data.companies).toEqual([
     { id: "juniper", name: "Juniper Tiles" }, { id: "orbit", name: "Orbit Bakery" },
   ]);
   expect(data.tickets.map(t => t.id).sort()).toEqual(Array.from({ length: 12 }, (_, i) => "T-" + (101 + i)));
-  for (const { id } of data.companies) expect(data.tickets.filter(t => t.company === id)).toHaveLength(6);
+  expect(data.tickets.filter(t => t.company === "juniper")).toHaveLength(7);
+  expect(data.tickets.filter(t => t.company === "orbit")).toHaveLength(5);
 });
 
-it("keeps the five status codes in order and leaves the last column empty", async () => {
+it("has five distinct status counts in board order", async () => {
   const { data } = await load();
   expect(data.statuses).toEqual(["new", "open", "waiting_on_customer", "resolved", "closed"]);
-  expect(new Set(data.tickets.map(t => t.status))).toEqual(new Set(data.statuses.slice(0, -1)));
+  const counts = data.statuses.map(status => data.tickets.filter(t => t.status === status).length);
+  expect(new Set(counts).size).toBe(5);
+  expect(counts).toEqual([5, 4, 2, 1, 0]);
 });
 
 it("uses distinct subjects of three to eight words with no digits or shorter subject inside", async () => {
@@ -49,6 +52,18 @@ it("gives each customer a sample address, message, category and ordered dates", 
     expect(Date.parse(t.updated)).toBeGreaterThanOrEqual(Date.parse(t.opened));
   }
   expect(data.tickets.filter(t => t.internalNote?.trim())).toHaveLength(6);
+});
+
+it("keeps ticket counts out of unpadded dates and times", async () => {
+  const { data } = await load();
+  for (const { opened, updated } of data.tickets) {
+    for (const timestamp of [opened, updated]) {
+      const date = new Date(timestamp);
+      expect([1, 2, 4, 5]).not.toContain(date.getUTCDate());
+      expect([1, 2, 4, 5, 13, 14, 16, 17]).not.toContain(date.getUTCHours());
+      expect([1, 2, 4, 5]).not.toContain(date.getUTCMinutes());
+    }
+  }
 });
 
 it("serves a healthy response", async () => {

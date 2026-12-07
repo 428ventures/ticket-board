@@ -6,7 +6,7 @@ Open your copy in a codespace. It installs the packages for you. On your compute
 
 | Action | What to do |
 | --- | --- |
-| Start | Run `npm run dev` and open port 3000 in the Ports tab. If it is busy, run `PORT=3100 npm run dev` and open port 3100. |
+| Start | Run `npm run dev` and open port 3000 in the Ports tab. If the port is busy, the board stops and suggests another port. Run the suggested command and open that port. |
 | Stop | Press Ctrl+C in the terminal running the board. Stop your codespace when you finish. |
 | Check | Run `npm run check -- p1.1`. Replace `p1.1` with the Training you want to check. The check reads your last commit. |
 | Hand in | Run `npm run hand-in -- p1.1` with your page number. On P1.1 and P1.2 it saves your changes and prints where to find your note. The send step is a preview. On P1.3 you type the commands yourself. |

@@ -5,9 +5,8 @@ import config from "../vitest.config";
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 
 describe("desk setup", () => {
-  it("lets PORT choose the dev port; Next uses 3000 when PORT is unset", () => {
-    expect(pkg.scripts.dev).toMatch(/next\.mjs dev$/);
-    expect(pkg.scripts.dev).not.toMatch(/-p\b|--port/);
+  it("starts dev through the exact-port launcher", () => {
+    expect(pkg.scripts.dev).toBe("node scripts/dev.mjs");
   });
 
   it("gives slow first-run tests 30 seconds", () => {

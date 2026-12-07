@@ -42,8 +42,8 @@
         "name": "Omar Rafi",
         "email": "omar.rafi@example.com"
       },
-      "opened": "2026-10-04T08:30:00Z",
-      "updated": "2026-10-04T11:45:00Z",
+      "opened": "2026-10-09T08:30:00Z",
+      "updated": "2026-10-09T11:45:00Z",
       "message": "One of the wall tiles arrived with a chipped corner. Can you send a replacement?"
     },
     {
@@ -56,8 +56,8 @@
         "name": "Liv Aune",
         "email": "liv.aune@example.com"
       },
-      "opened": "2026-10-05T08:30:00Z",
-      "updated": "2026-10-05T11:45:00Z",
+      "opened": "2026-10-10T08:30:00Z",
+      "updated": "2026-10-10T11:45:00Z",
       "message": "Please keep my parcel at the counter until I can collect it.",
       "internalNote": "Ask which day suits the customer."
     },
@@ -135,7 +135,7 @@
     },
     {
       "id": "T-109",
-      "company": "orbit",
+      "company": "juniper",
       "subject": "Change my collection day",
       "status": "waiting_on_customer",
       "category": "Request",
@@ -145,14 +145,14 @@
       },
       "opened": "2026-11-11T08:30:00Z",
       "updated": "2026-11-11T11:45:00Z",
-      "message": "Can I collect my bread later in the week?",
+      "message": "Can I collect my tiles later in the week?",
       "internalNote": "Offer the next two collection days."
     },
     {
       "id": "T-110",
       "company": "orbit",
       "subject": "Broken lid on pastry box",
-      "status": "resolved",
+      "status": "new",
       "category": "Problem",
       "customer": {
         "name": "Mira Halim",

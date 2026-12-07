@@ -19,7 +19,7 @@ in that starter and the starter's commit, so they can be brought up to date toge
 | `next.config.ts` | `next.config.ts` | `055b7b2` | Removed database packages |
 | `tsconfig.json` | `tsconfig.json` | `055b7b2` | Removed desk data folder |
 | `vitest.config.ts` | `vitest.config.ts` | `055b7b2` | Removed session setting |
-| `tests/setup-config.test.ts` | `tests/setup-config.test.ts` | `055b7b2` | As is |
+| `tests/setup-config.test.ts` | `tests/setup-config.test.ts` | `055b7b2` | Exact-port launcher: `npm run dev` stops with one line when the port is busy (`scripts/dev.mjs`, `scripts/port.mjs`, new here; the desk starter is to get the same rule) |
 | `scripts/next.mjs` | `scripts/next.mjs` | `055b7b2` | Board comment |
 | `scripts/smoke.ts` | `scripts/smoke.ts` | `055b7b2` | Check the name on the board |
 | `scripts/serve-board.ts` | `scripts/smoke.ts` | `055b7b2` | Share build, start, fetch and stop with the checks |
