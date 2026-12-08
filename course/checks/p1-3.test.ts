@@ -1,5 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fields } from "./lib/note";
 import { git } from "./lib/repository";
@@ -32,7 +33,7 @@ function finish(link = live) {
   save("Describe the result");
 }
 beforeEach(() => {
-  repo = mkdtempSync(join(process.cwd(), ".p13-test-"));
+  repo = mkdtempSync(join(tmpdir(), "p13-test-"));
   git(repo, "init", "-q");
   git(repo, "config", "user.name", "Learner");
   git(repo, "config", "user.email", "learner@example.com");

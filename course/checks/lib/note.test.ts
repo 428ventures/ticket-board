@@ -12,7 +12,8 @@ it("reads six fields, ignores hints and reports the first field still needing wo
 it("treats the counts hint in the P1.2 form as an empty answer", async () => {
   const { readFileSync } = await import("node:fs");
   const { note } = await import("./note");
-  const raw = readFileSync("course/p1/p1.2.md", "utf8");
+  // A copy of the P1.2 form as the starter ships it: the learner's own note changes once they fill it in.
+  const raw = readFileSync(new URL("./fixtures/p1.2-form.md", import.meta.url), "utf8");
   expect(raw).toContain("If the board already showed the counts, say so and that you asked for nothing.");
   expect(note(raw)["What I asked for"]).toBe("");
 });

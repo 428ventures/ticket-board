@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { ownHead, version } from "../src/server/version";
 
 const sha = "abcd".repeat(10);
@@ -20,7 +21,7 @@ it("returns unknown when git throws", () => {
 });
 
 it("returns the commit for the board's own repository", ({ onTestFinished }) => {
-  const root = mkdtempSync(join(process.cwd(), ".version-test-"));
+  const root = mkdtempSync(join(tmpdir(), "version-test-"));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   const alias = join(root, "alias");
   symlinkSync(root, alias);
@@ -30,7 +31,7 @@ it("returns the commit for the board's own repository", ({ onTestFinished }) => 
 });
 
 it("ignores the outer repository's commit", ({ onTestFinished }) => {
-  const root = mkdtempSync(join(process.cwd(), ".version-test-"));
+  const root = mkdtempSync(join(tmpdir(), "version-test-"));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   const board = join(root, "board");
   mkdirSync(board);
