@@ -34,12 +34,12 @@ export function references(raw: string) {
   return { data: refs.find(r => r.path === seedPath), code: refs.find(r => isCode(r.path)) };
 }
 
-function property(object: ts.ObjectLiteralExpression, key: string) {
+export function property(object: ts.ObjectLiteralExpression, key: string) {
   return object.properties.find((p): p is ts.PropertyAssignment =>
     ts.isPropertyAssignment(p) && ts.isStringLiteral(p.name) && p.name.text === key)?.initializer;
 }
 
-function ticketObjects(seed: string) {
+export function ticketObjects(seed: string) {
   const source = ts.parseJsonText(seedPath, seed);
   const statement = source.statements[0];
   const root = statement && ts.isExpressionStatement(statement) && statement.expression;

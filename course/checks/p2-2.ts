@@ -7,8 +7,8 @@ import { note, noteProblem } from "./lib/note";
 import { git, snapshot } from "./lib/repository";
 import { result } from "./lib/result";
 import { routeFile } from "./lib/route-file";
-import { addStatusTicket, learnerStatus, statusWords, ticketsBack } from "./lib/status-words";
-import { compact, readPage } from "./lib/text";
+import { addStatusTicket, learnerStatus, readStatusPages, shows, statusWords, ticketsBack, ticketWordsProblem } from "./lib/status-words";
+import { readPage } from "./lib/text";
 import { openTicket, pathAliases, predictionHistory, type OpenPage } from "./lib/ticket-build";
 import { seedPath, ticketLinks } from "./lib/ticket-pages";
 import { withTree } from "./lib/worktree";
@@ -34,13 +34,6 @@ function builtAfterPrediction(repo: string, head: string, prediction: string | u
     catch { return false; }
   }) : -1;
   return code.some(commit => own === -1 || later.indexOf(commit.sha) < own);
-}
-
-// The words as a whole phrase, case-blind: "Resolved" does not show "Solved".
-function shows(text: string | undefined, words: string) {
-  if (text === undefined) return false;
-  const phrase = compact(words).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?<!\\p{L})${phrase}(?!\\p{L})`, "u").test(compact(text).toLowerCase());
 }
 
 function namedLine(tree: ReturnType<typeof snapshot>, field: string, pages: Map<string, OpenPage>) {
@@ -73,13 +66,7 @@ export async function checkStatusWords(repo: string, head: string) {
 
   await withTree({ repo }, head, async dir => {
     const first = await renderBoard(dir, "check", async base => {
-      const board = await fetchPage(base, "check");
-      if (board?.status !== 200) return;
-      const links = ticketLinks(board.html, base, data.tickets);
-      for (const ticket of data.tickets) {
-        const page = await openTicket(base, links.get(ticket.id) ?? [], ticket.subject);
-        if (page) pages.set(ticket.id, page);
-      }
+      await readStatusPages(base, data.tickets, pages);
     });
     starts = first.status === 200;
     home = readPage(first.html).text;
@@ -102,17 +89,7 @@ export async function checkStatusWords(repo: string, head: string) {
     }
   }, "copy").catch(() => { /* Keep results from completed renders. */ });
 
-  let missing = "";
-  for (const ticket of data.tickets) {
-    const words = Object.hasOwn(statusWords, ticket.status) ? statusWords[ticket.status as keyof typeof statusWords]
-      : status?.code === ticket.status ? status.words : undefined;
-    const page = pages.get(ticket.id);
-    const hint = "Ask your assistant to show each ticket's status in the ticket's words, on the board and on its page.";
-    if (!words || !shows(home, words)) missing = `The board does not show "${words ?? ticket.status}", the status of ticket ${ticket.id}. ${hint}`;
-    else if (!page) missing = `Ticket ${ticket.id}'s page did not open.`;
-    else if (!shows(page.text, words)) missing = `Ticket ${ticket.id}'s page does not show "${words}". ${hint}`;
-    if (missing) break;
-  }
+  const missing = ticketWordsProblem(data.tickets, home, pages, status);
   return [
     result("P2.2-V1", starts ? "" : "Run npm run smoke and fix the first error it prints."),
     result("P2.2-V2", missing),

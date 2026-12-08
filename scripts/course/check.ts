@@ -3,6 +3,7 @@ import { changes, git, revision } from "../../course/checks/lib/repository";
 import { uncommittedWarning } from "../../course/checks/lib/uncommitted";
 import { line } from "../../course/checks/lib/labels";
 import { boardOptions, select, trainings } from "../../course/checks/registry";
+import { checkWhenItBreaks } from "../../course/checks/p2-3";
 import { checkStatusWords } from "../../course/checks/p2-2";
 import { checkTicketPages } from "../../course/checks/p2-1";
 import { checkOnline } from "../../course/checks/p1-3";
@@ -45,6 +46,7 @@ async function main() {
     report(await checkOnline(repo, values.changed ? root() : base, head));
   }
   if (selected.includes("p2.1")) report(await checkTicketPages(repo, head));
+  if (selected.includes("p2.3")) report(await checkWhenItBreaks(repo, head));
   if (selected.includes("p2.2")) report(await checkStatusWords(repo, head));
 }
 main().catch(error => {
