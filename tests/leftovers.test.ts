@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
@@ -22,4 +23,8 @@ it("no test reads a learner's note", () => {
   const readers = testFiles(".").filter(file =>
     /read\w*\(\s*["'`]course\/p\d+\/p\d+\.\d+\.md/.test(readFileSync(file, "utf8")));
   expect(readers).toEqual([]);
+});
+
+it("ignores an interrupted learner settings write", () => {
+  expect(spawnSync("git", ["check-ignore", "-q", "course/learner.json.0f2c"]).status).toBe(0);
 });

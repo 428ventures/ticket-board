@@ -29,3 +29,12 @@ it("requests the empty-column render only when P1.1 is selected", async () => {
   expect(boardOptions(["p1.2"]).emptyColumn).toBe(false);
   expect(boardOptions(["p1.0"]).emptyColumn).toBe(false);
 });
+
+it("prints the manual hand-in commands after git status in ticket step 2", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { manual } = await import("../../../scripts/course/hand-in-lines");
+  const ticket = readFileSync("course/tickets/p2/p2-1-a-page-for-each-ticket.md", "utf8");
+  const step = ticket.split(/^2\. /m)[1].split(/^3\. /m)[0];
+  const block = /```sh\n([\s\S]*?)\n *```/.exec(step)?.[1];
+  expect(block?.replace(/^   /gm, "")).toBe("git status\n" + manual);
+});

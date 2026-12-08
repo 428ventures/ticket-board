@@ -2,6 +2,9 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fetchPage, renderBoard } from "../../scripts/serve-board";
 import type { BoardData, Ticket } from "../../src/domain/board";
+import ts from "typescript";
+import { usedFiles } from "./lib/imports";
+import { routeFile } from "./lib/route-file";
 import { isCode } from "./lib/history";
 import { filled, note, noteProblem } from "./lib/note";
 import { changes, git, snapshot } from "./lib/repository";
@@ -46,9 +49,22 @@ async function openTicket(base: string, paths: string[], subject: string) {
   }
 }
 
-async function inspect(repo: string, head: string, tickets: Ticket[], seed: string, chosen: string | undefined, hasLine: boolean) {
+const invalidLine = "Name a line in the ticket page or in a file it uses: the line that works out how long the ticket has been open.";
+
+function pathAliases(tree: ReturnType<typeof snapshot>): Record<string, string[]> {
+  try {
+    const parsed = ts.parseConfigFileTextToJson("tsconfig.json", tree.read("tsconfig.json"));
+    const paths = parsed.config?.compilerOptions?.paths;
+    if (!parsed.error && paths && typeof paths === "object" && !Array.isArray(paths))
+      return Object.fromEntries(Object.entries(paths).filter((pair): pair is [string, string[]] =>
+        Array.isArray(pair[1]) && pair[1].every(value => typeof value === "string")));
+  } catch { /* An unreadable config has no aliases. */ }
+  return {};
+}
+
+async function inspect(repo: string, head: string, tickets: Ticket[], seed: string, chosen: string | undefined, lineProblem: (url?: string) => string) {
   let pages = new Map<string, OpenPage>();
-  let age = hasLine ? unchanged : codeMessage;
+  let age = lineProblem();
   let starts = startMessage;
   await withTree({ repo }, head, async dir => {
     const first = await renderBoard(dir, "check", async base => {
@@ -65,22 +81,33 @@ async function inspect(repo: string, head: string, tickets: Ticket[], seed: stri
     if (first.status !== 200) return;
     starts = "";
     pages = first.visited ?? pages;
-    if (!hasLine || !chosen) return;
-    await writeFile(join(dir, seedPath), moveOpened(seed, chosen));
+    const before = chosen ? pages.get(chosen) : undefined;
+    age = lineProblem(before?.path);
+    if (age || !before) return;
+    age = unchanged;
     const target = tickets.find(t => t.id === chosen)!;
     const control = tickets.find(t => t.id !== chosen && pages.has(t.id));
-    const second = await renderBoard(dir, "check", async base => {
-      const readAgain = (t: Ticket) => {
-        const page = pages.get(t.id);
-        return page && openTicket(base, [page.path], t.subject);
-      };
-      const after = await readAgain(target);
-      const other = control && await readAgain(control);
-      if (!after || after.text === pages.get(chosen)?.text) return unchanged;
-      if (!control || !other || other.text !== pages.get(control.id)?.text) return controlChanged;
-      return "";
-    });
-    if (second.status === 200) age = second.visited ?? unchanged;
+    const controlPage = control && pages.get(control.id);
+    const renderPair = async (data: string) => {
+      await writeFile(join(dir, seedPath), data);
+      const rendered = await renderBoard(dir, "check", async base => ({
+        target: (await openTicket(base, [before.path], target.subject))?.text,
+        control: control && controlPage && (await openTicket(base, [controlPage.path], control.subject))?.text,
+      }));
+      return rendered.status === 200 ? rendered.visited : undefined;
+    };
+    const moved = moveOpened(seed, target.id);
+    let baseline = { target: before.text, control: controlPage?.text };
+    let after = await renderPair(moved);
+    if (after && baseline.control !== undefined && after.control !== undefined && after.control !== baseline.control) {
+      const restored = await renderPair(seed);
+      if (!restored?.target || restored.control === undefined) return;
+      baseline = { target: restored.target, control: restored.control };
+      after = await renderPair(moved);
+    }
+    if (!after) return;
+    if (after.control !== undefined && after.control !== baseline.control) age = controlChanged;
+    else if (after.target && after.target !== baseline.target) age = after.control === undefined ? controlChanged : "";
   }, "copy").catch(() => { /* Keep the results of any completed render. */ });
   return { pages, starts, age };
 }
@@ -92,9 +119,15 @@ export async function checkTicketPages(repo: string, head: string) {
   const seed = tree.read(seedPath);
   const { tickets }: BoardData = JSON.parse(seed);
   const chosen = chosenTicket(raw, seed, refs.data?.line);
-  const codeText = refs.code && tree.read(refs.code.path);
-  const hasLine = !!(refs.code && codeText && refs.code.line <= codeText.replace(/\n$/, "").split("\n").length);
-  const { pages, starts, age } = await inspect(repo, head, tickets, seed, chosen, hasLine);
+  const lineProblem = (url?: string) => {
+    if (!refs.code) return codeMessage;
+    if (!url) return invalidLine;
+    const entry = routeFile([...tree.files], url);
+    if (!entry || !usedFiles(entry, tree.read, file => tree.files.has(file), pathAliases(tree)).has(refs.code.path))
+      return invalidLine;
+    return tree.read(refs.code.path).split("\n")[refs.code.line - 1]?.trim() ? "" : invalidLine;
+  };
+  const { pages, starts, age } = await inspect(repo, head, tickets, seed, chosen, lineProblem);
   const text = chosen && pages.get(chosen)?.text || "";
   const missing = tickets.find(t => !pages.has(t.id));
   const line = refs.data && seed.split("\n")[refs.data.line - 1];

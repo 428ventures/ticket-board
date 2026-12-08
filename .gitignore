@@ -6,3 +6,4 @@ node_modules/
 course/tutor-mode
 *.tsbuildinfo
 next-env.d.ts
+course/learner.json.*
