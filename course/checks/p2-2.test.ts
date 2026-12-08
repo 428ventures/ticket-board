@@ -13,15 +13,25 @@ vi.mock("../../scripts/serve-board", async original => ({
 }));
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
+const guidance = "Ask your assistant to show each ticket's status in the ticket's words, on the board and on its page.";
+const customGuidance = "Add your words where the code decides a status's words.";
+
 it.each([
+  ["accepts status words shown once per column and on each ticket page", "on_hold", 0, "columns"],
+  ["reports missing board words for the first affected ticket", "on_hold", 2, "board", `The board does not show "Received", the status of ticket T-0. ${guidance}`],
+  ["reports missing words on a ticket page", "on_hold", 2, "page", `Ticket T-1's page does not show "Received". ${guidance}`],
+  ["reports a ticket page that did not open", "on_hold", 2, "unopened", "Ticket T-1's page did not open."],
+  ["reports missing learner words on T-990's page", "on_hold", 5, "custom-page", `Your ticket T-990's page does not show "Paused for now". ${customGuidance}`],
+  ["reports missing learner words on the board", "on_hold", 5, "custom-board", `The board does not show "Paused for now" for your status. ${customGuidance}`],
   ["checks all seven rows in one checkout", "on_hold", 0],
   ["rejects a late prediction", "on_hold", 3],
   ["rejects a code from the table", "closed", 5],
   ["reserves waiting_for_part", "waiting_for_part", 5],
   ["detects a ticket left changed", "on_hold", 6],
-  ["rejects a late prediction when the status commit also changes code", "on_hold", 3, true],
+  ["rejects a late prediction when the status commit also changes code", "on_hold", 3, "status-code-change"],
 ] as const)("%s", async (_name, code, failingRow, ...extra) => {
-  const statusTouchesCode = extra.length > 0;
+  const [scenario, message] = extra;
+  const statusTouchesCode = scenario === "status-code-change";
   const { checkStatusWords } = await import("./p2-2");
   const dir = mkdtempSync(join(tmpdir(), "p22-"));
   const write = (file: string, value: string) => writeFileSync(join(dir, file), value);
@@ -57,18 +67,34 @@ it.each([
     vi.mocked(withTree).mockImplementation(async (_ctx, _ref, visit) => visit(dir, dir));
     const current = () => JSON.parse(readFileSync(join(dir, seed), "utf8")).tickets as typeof tickets;
     const words = (status: string) => status === "new" ? "RECEIVED" : "Paused for now";
-    const home = () => current().map(t => '<article><a href="/detail/' + t.id + '">' + t.subject + '</a><p>' + words(t.status) + '</p></article>').join("");
+    const home = () => {
+      const list = current();
+      if (!scenario || statusTouchesCode) {
+        return list.map(t => '<article><a href="/detail/' + t.id + '">' + t.subject + '</a><p>' + words(t.status) + '</p></article>').join("");
+      }
+      const groups = Map.groupBy(list, ticket => ticket.status);
+      return Array.from(groups, ([status, group]) => {
+        const hidden = (scenario === "board" && status === "new") || (scenario === "custom-board" && status === code);
+        const heading = hidden ? "" : words(status);
+        const links = group.map(t => '<li><a href="/detail/' + t.id + '">' + t.subject + '</a></li>');
+        return '<section><h2>' + heading + '</h2><ul>' + links.join("") + '</ul></section>';
+      }).join("");
+    };
     vi.stubGlobal("fetch", async (url: string) => {
       const t = current().find(t => url.endsWith("/" + t.id));
-      return new Response(t ? t.subject + " " + words(t.status) : home());
+      if (!t) return new Response(home());
+      if (scenario === "unopened" && t.id === "T-1") return new Response("", { status: 404 });
+      const hidden = (scenario === "page" && t.id === "T-1") || (scenario === "custom-page" && t.id === "T-990");
+      return new Response(t.subject + " " + (hidden ? "" : words(t.status)));
     });
     vi.mocked(renderBoard).mockImplementation(async (_dir, _mode, visit) => ({
       status: 200, html: home(), visited: await visit?.("http://board.test"),
     }));
     const rows = await checkStatusWords(dir, "HEAD");
+    if (message) expect(rows[failingRow - 1].message).toBe(message);
     expect(rows.map(r => [r.id, r.pass])).toEqual(
       Array.from({ length: 7 }, (_, i) => ["P2.2-V" + (i + 1), i + 1 !== failingRow]));
     expect(withTree).toHaveBeenCalledTimes(1);
-    expect(renderBoard).toHaveBeenCalledTimes(failingRow === 5 ? 1 : 2);
+    expect(renderBoard).toHaveBeenCalledTimes(failingRow === 5 && !scenario ? 1 : 2);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

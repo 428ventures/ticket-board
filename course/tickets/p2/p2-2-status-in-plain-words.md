@@ -14,7 +14,7 @@ A code like `waiting_on_customer` means little to most people. Agents read these
 
 ## Acceptance criteria
 
-1. Ask your assistant for the change in this ticket. Do not run the board yet.
+1. Ask your assistant for the change in this ticket, as one function that checks the status with one condition for each code, in order, and a last line for any other code. Ask it not to tell you what your tickets will show: you will predict that yourself. Do not run the board yet.
 2. **Read before you run.** Open the code your assistant wrote that turns a status into words. Follow one status through it as the video shows. The status comes in, the conditions are checked from top to bottom, the first match decides, and the last line catches anything else.
    Under "What I predicted" in `course/p2/p2.2.md`, write down three tickets on your board by number and the words you expect each to show. Save and send only the note. Replace `<why>` with your reason.
 

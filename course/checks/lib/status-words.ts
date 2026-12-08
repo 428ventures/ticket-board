@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
-import type { BoardData, Ticket } from "../../../src/domain/board";
-import { compact, pageBody } from "./text";
+import type { BoardData } from "../../../src/domain/board";
+import { compact } from "./text";
 
 export const statusWords = {
   new: "Received",
@@ -9,32 +9,6 @@ export const statusWords = {
   resolved: "Solved",
   closed: "Done",
 };
-
-export function ticketCard(html: string, tickets: Pick<Ticket, "id" | "subject">[], id: string) {
-  const subject = tickets.find(t => t.id === id)?.subject;
-  if (!subject) return;
-  const body = pageBody(html);
-  let deepest: typeof body | undefined;
-  let maxDepth = -1;
-  for (const element of [body, ...body.querySelectorAll("*")]) {
-    if (!compact(element.structuredText).includes(compact(subject))) continue;
-    let depth = 0;
-    for (let parent = element.parentNode; parent; parent = parent.parentNode) depth++;
-    if (depth > maxDepth) {
-      deepest = element;
-      maxDepth = depth;
-    }
-  }
-  if (!deepest) return;
-  const others = tickets.filter(t => t.id !== id).map(t => compact(t.subject));
-  let card = deepest;
-  while (card !== body && card.parentNode) {
-    const text = compact(card.parentNode.structuredText);
-    if (others.some(other => text.includes(other))) break;
-    card = card.parentNode;
-  }
-  return compact(card.structuredText);
-}
 
 export function learnerStatus(field: string) {
   const match = /`([a-z][a-z_]*)`\s*(?:"([^"\n]+)"|“([^”\n]+)”)/.exec(field);

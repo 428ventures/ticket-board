@@ -7,8 +7,8 @@ import { note, noteProblem } from "./lib/note";
 import { git, snapshot } from "./lib/repository";
 import { result } from "./lib/result";
 import { routeFile } from "./lib/route-file";
-import { addStatusTicket, learnerStatus, statusWords, ticketCard, ticketsBack } from "./lib/status-words";
-import { compact } from "./lib/text";
+import { addStatusTicket, learnerStatus, statusWords, ticketsBack } from "./lib/status-words";
+import { compact, readPage } from "./lib/text";
 import { openTicket, pathAliases, predictionHistory, type OpenPage } from "./lib/ticket-build";
 import { seedPath, ticketLinks } from "./lib/ticket-pages";
 import { withTree } from "./lib/worktree";
@@ -65,7 +65,8 @@ export async function checkStatusWords(repo: string, head: string) {
   let home = "";
   const pages = new Map<string, OpenPage>();
   let custom = statusProblem(status, data);
-  if (!custom) custom = "Show your status's words on its ticket on the board.";
+  const customHint = "Add your words where the code decides a status's words.";
+  if (!custom && status) custom = `The board does not show "${status.words}" for your status. ${customHint}`;
 
   await withTree({ repo }, head, async dir => {
     const first = await renderBoard(dir, "check", async base => {
@@ -78,25 +79,36 @@ export async function checkStatusWords(repo: string, head: string) {
       }
     });
     starts = first.status === 200;
-    home = first.html;
+    home = readPage(first.html).text;
     if (!starts || !status || statusProblem(status, data) || !data.tickets.length) return;
     const added = addStatusTicket(data, status.code);
     await writeFile(join(dir, seedPath), JSON.stringify(added));
     const second = await renderBoard(dir, "check", async base => {
       const board = await fetchPage(base, "check");
-      return board?.status === 200 && shows(ticketCard(board.html, added.tickets, "T-990"), status.words);
+      if (board?.status !== 200) return;
+      const ticket = added.tickets[added.tickets.length - 1];
+      const links = ticketLinks(board.html, base, [ticket]);
+      return openTicket(base, links.get(ticket.id) ?? [], ticket.subject);
     });
-    if (second.status === 200 && second.visited) custom = "";
+    if (second.status === 200) {
+      if (!shows(second.visited?.text, status.words)) {
+        custom = `Your ticket T-990's page does not show "${status.words}". ${customHint}`;
+      } else if (shows(readPage(second.html).text, status.words)) {
+        custom = "";
+      }
+    }
   }, "copy").catch(() => { /* Keep results from completed renders. */ });
 
   let missing = "";
   for (const ticket of data.tickets) {
     const words = Object.hasOwn(statusWords, ticket.status) ? statusWords[ticket.status as keyof typeof statusWords]
       : status?.code === ticket.status ? status.words : undefined;
-    if (!words || !shows(ticketCard(home, data.tickets, ticket.id), words) || !shows(pages.get(ticket.id)?.text, words)) {
-      missing = `Ticket ${ticket.id} does not show "${words ?? ticket.status}". Ask your assistant to show each ticket's status in the ticket's words, on the board and on its page.`;
-      break;
-    }
+    const page = pages.get(ticket.id);
+    const hint = "Ask your assistant to show each ticket's status in the ticket's words, on the board and on its page.";
+    if (!words || !shows(home, words)) missing = `The board does not show "${words ?? ticket.status}", the status of ticket ${ticket.id}. ${hint}`;
+    else if (!page) missing = `Ticket ${ticket.id}'s page did not open.`;
+    else if (!shows(page.text, words)) missing = `Ticket ${ticket.id}'s page does not show "${words}". ${hint}`;
+    if (missing) break;
   }
   return [
     result("P2.2-V1", starts ? "" : "Run npm run smoke and fix the first error it prints."),

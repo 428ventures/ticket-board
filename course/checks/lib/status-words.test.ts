@@ -2,15 +2,11 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import data from "../../../src/seed/tickets.json";
 
-const tickets = [{ id: "A", subject: "First" }, { id: "B", subject: "Second" }];
-it.each([
-  ["finds the words in a grouped column", "<section><h2>Done</h2><p>First</p></section><section>Second</section>", "Done First"],
-  ["climbs from a subject inside a link", "<article><a><b>First</b></a><p>Done</p></article><p>Second</p>", "First Done"],
-  ["keeps two tickets in one list separate", "<ul><li>First Done</li><li>Second Open</li></ul>", "First Done"],
-  ["returns undefined for a missing subject", "<p>Second</p>", undefined],
-])("%s", async (_name, html, expected) => {
-  const { ticketCard } = await import("./status-words");
-  expect(ticketCard(html!, tickets, "A")).toBe(expected);
+it("asks for ordered conditions and leaves the ticket predictions to the learner", () => {
+  const ticket = readFileSync("course/tickets/p2/p2-2-status-in-plain-words.md", "utf8");
+  const step = /^1\. ([\s\S]*?)^2\./m.exec(ticket)?.[1].replace(/\s+/g, " ");
+  expect(step).toContain("one function that checks the status with one condition for each code, in order, and a last line for any other code");
+  expect(step).toContain("Ask it not to tell you what your tickets will show");
 });
 
 it("matches the five rows in the support ticket", async () => {
