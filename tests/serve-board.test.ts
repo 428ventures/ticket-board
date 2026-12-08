@@ -4,6 +4,7 @@ import { renderBoard } from "../scripts/serve-board";
 
 const { spawn, createServer } = vi.hoisted(() => ({ spawn: vi.fn(), createServer: vi.fn() }));
 vi.mock("node:child_process", () => ({ spawn }));
+vi.mock("../scripts/data-files.mjs", () => ({ checkDataFiles: () => "" }));
 vi.mock("node:net", () => ({ createServer }));
 
 it("returns the visitor result before stopping the board", async () => {

@@ -1,12 +1,12 @@
 import { expect, it } from "vitest";
-import { loadBoard } from "../../../src/domain/board";
+import { dayOne } from "./fixtures/day-one";
 import { categoriesProblem, emptyColumnProblem, fillEmptyStatuses, unseenCategory } from "./empty";
 
 const failure = "Your empty column shows nothing. Ask your assistant to say in words that it is empty.";
 const subjects = "Zephyr Quokka";
 
 it("fills each empty status with two distinct copies without changing the seed", () => {
-  const { data, settings } = loadBoard();
+  const { data, settings } = dayOne();
   const ticket = { ...data.tickets[0], id: "T-901", subject: subjects };
   const seed = { ...data, statuses: [ticket.status, "waiting", "closed"], tickets: [ticket] };
   const original = structuredClone(seed);
@@ -31,7 +31,7 @@ it("fills each empty status with two distinct copies without changing the seed",
 });
 
 it("chooses the same unseen word after collisions in ticket data and settings", () => {
-  const { data } = loadBoard();
+  const { data } = dayOne();
   const settings = { name: "Board", categories: ["Question"] };
   expect(unseenCategory({ companies: [], statuses: [], tickets: [] }, settings)).toBe("Vellumtide");
   const ticket = { ...data.tickets[0], message: "We have VELLUMTIDE." };

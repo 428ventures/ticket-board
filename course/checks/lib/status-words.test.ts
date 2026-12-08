@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import data from "../../../src/seed/tickets.json";
+import { dayOne } from "./fixtures/day-one";
 
 it("asks for ordered conditions and leaves the ticket predictions to the learner", () => {
   const ticket = readFileSync("course/tickets/p2/p2-2-status-in-plain-words.md", "utf8");
@@ -27,6 +27,7 @@ it("reads the first code and quoted words in the by-hand field", async () => {
 
 it("requires the original tickets and just one added status", async () => {
   const { ticketsBack } = await import("./status-words");
+  const { data } = dayOne();
   const updated = { ...data, statuses: ["on_hold", ...data.statuses] };
   expect(ticketsBack(data, updated, "on_hold")).toBe(true);
   expect(ticketsBack(data, { ...updated, tickets: data.tickets.slice(1) }, "on_hold")).toBe(false);
@@ -36,6 +37,7 @@ it("requires the original tickets and just one added status", async () => {
 
 it("adds a copy of the first ticket without editing the original data", async () => {
   const { addStatusTicket } = await import("./status-words");
+  const { data } = dayOne();
   const before = structuredClone(data);
   expect(addStatusTicket(data, "on_hold")).toEqual({ ...before, tickets: [...before.tickets, {
     ...before.tickets[0], id: "T-990", subject: "A ticket for your status", status: "on_hold",

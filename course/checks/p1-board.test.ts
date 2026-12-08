@@ -1,13 +1,13 @@
 import { writeFile } from "node:fs/promises";
 import { beforeEach, expect, it, vi } from "vitest";
-import { loadBoard } from "../../src/domain/board";
+import { dayOne } from "./lib/fixtures/day-one";
 import { renderBoard } from "../../scripts/serve-board";
 import { withTree } from "./lib/worktree";
 import { checkFirstBoard, inspectBoard } from "./p1-board";
 
 vi.mock("../../scripts/serve-board", () => ({ renderBoard: vi.fn() }));
 vi.mock("./lib/commits", () => ({ commits: () => [] }));
-const { data } = loadBoard();
+const { data } = dayOne();
 const ticket = data.tickets[0];
 const settings = { name: "Board", categories: [ticket.category, "Delivery"] };
 let statuses: string[];
