@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { expect, it } from "vitest";
 
 const rename = { renameStatus: { from: "old_code", to: "new_code" } };
@@ -39,4 +40,33 @@ it.each([
 ] as const)("%s", async (_name, text, recipeSteps, message) => {
   const { applySteps } = await import("../scripts/course/update-recipe");
   expect(() => applySteps(text, recipeSteps)).toThrow(message);
+});
+
+it("no step kind can write under course/pN/ when applying steps to seed text", () => {
+  // Run every kind with seed text alone and no filesystem write permission.
+  const program = `
+    import { applySteps } from "./scripts/course/update-recipe.ts";
+    const { seed, steps } = JSON.parse(process.argv[1]);
+    console.log(JSON.stringify(applySteps(seed, steps)));
+  `;
+  const output = execFileSync(process.execPath, ["--permission", "--allow-worker", "--allow-fs-read=*",
+    "--import", import.meta.resolve("tsx"), "--input-type=module", "--eval", program, JSON.stringify({ seed, steps })],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, TSX_DISABLE_CACHE: "1" } });
+  expect(JSON.parse(output)).toEqual({
+    text: seed.replaceAll('"old_code"', '"new_code"').replace('    , "id"', '     "id"'),
+    faultLine: 4,
+  });
+});
+
+it("accepts exactly renameStatus and dropCommaAfter and refuses other step keys as not valid", async () => {
+  const { readRecipe, stepValidators } = await import("../scripts/course/update-recipe");
+  // For 02g setField and 02h addFile, update this list and exercise the new kind in the
+  // write-protection test. The notes are the learner's own words, and the checks read them.
+  expect(Object.keys(stepValidators).sort()).toEqual(["dropCommaAfter", "renameStatus"]);
+  const recipe = { page: "p2.3", message: "Change codes", steps };
+  expect(readRecipe(JSON.stringify(recipe), recipe.page)).toEqual(recipe);
+  for (const step of [{ setField: {} }, { addFile: {} }, { unknown: {} }, { constructor: {} }, { ...rename, addFile: {} }]) {
+    const raw = JSON.stringify({ ...recipe, steps: [step] });
+    expect(() => readRecipe(raw, recipe.page)).toThrow(/^The course update recipe is not valid for p2\.3\.$/);
+  }
 });

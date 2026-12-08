@@ -31,10 +31,11 @@ jobs:
         if: steps.learner.outputs.current == 'template'
         env:
           OWNER: ${{ github.repository_owner }}
+          OWNER_EMAIL: ${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com
         run: |
           npx tsx scripts/course/start-up.ts --owner "$OWNER"
           git config user.name "Board start-up"
-          git config user.email "board-startup@example.com"
+          git config user.email "$OWNER_EMAIL"
           if ! git diff --quiet -- course/learner.json; then
             git commit -m "Set up the board for its learner" -- course/learner.json
             git push

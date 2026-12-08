@@ -26,14 +26,13 @@ function updateDetails(repo: string, commit: string) {
 }
 
 function separateFixes(repo: string, update: string, head: string) {
-  const author = git(repo, "show", "-s", "--format=%ae", update).trim();
-  const commits = git(repo, "log", "--first-parent", "--format=%H%x00%ae", update + ".." + head).trim();
+  const commits = git(repo, "rev-list", "--first-parent", update + ".." + head).trim();
   const seedFixes: string[] = [];
   const codeFixes: string[] = [];
-  for (const line of commits.split("\n")) {
-    const [sha, email] = line.split("\0");
-    if (!sha || author === email) continue;
-    const paths = changes(repo, sha + "^1", sha).map(change => change.path);
+  for (const sha of commits.split("\n").filter(Boolean)) {
+    const files = changes(repo, sha + "^1", sha);
+    if (files.some(file => file.kind === "A" && file.path.startsWith("course/updates/"))) continue;
+    const paths = files.map(file => file.path);
     if (paths.includes(seedPath)) seedFixes.push(sha);
     if (paths.some(codeFile)) codeFixes.push(sha);
   }

@@ -15,6 +15,7 @@ const starterFiles = [
   "tests/serve-board.test.ts",
   "tests/setup-config.test.ts",
   "tests/smoke.test.ts",
+  "tests/start-up-workflow.test.ts",
   "tests/update-recipe.test.ts",
   "tests/update.test.ts",
   "tests/version.test.ts",

@@ -7,6 +7,16 @@ We would like a link that opens the board. Choose categories that suit the reque
 ## Acceptance criteria
 
 1. Put your board online using `<host address: given before the course starts>`.
+
+   **If the host asks you to verify your identity** with a code by email, do it. When you are back, the project may
+   exist with no deployment, and pressing Deploy again says the name already exists. Do not make a new project:
+   open the project and send your next commit (`git push origin main`). Each push to `main` puts the board online.
+
+   **If a deployment says "Deployment Blocked" because the commit email could not be matched,** your last commit's
+   email is not on your GitHub account. Your board stays online with its last version; nothing is lost. Run
+   `git config user.email` and compare it with the email on your GitHub account. In a codespace this is set for you.
+   Then make your next commit and push.
+
 2. Under "What I predicted" in `course/p1/p1.3.md`, write what the live link will show after you send your categories.
    Save and send the note by hand. Replace `<why>` with your reason for the change.
 

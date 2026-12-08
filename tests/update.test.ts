@@ -1,8 +1,9 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, expect, it } from "vitest";
+import { updateCommit } from "../scripts/course/update-recipe";
 import { git } from "../course/checks/lib/repository";
 
 const record = "course/updates/p2.3.json";
@@ -43,8 +44,8 @@ function fixture() {
   writeFileSync(join(board, "course/updates-source.txt"), "not-set-yet\n");
   git(board, "add", ".");
   git(board, "commit", "-qm", "Start");
-  function run(address: string | null = source, page = "p2.3") {
-    const env = { ...process.env };
+  function run(address: string | null = source, page = "p2.3", parent: NodeJS.ProcessEnv = process.env) {
+    const env = { ...parent };
     if (address === null) delete env.COURSE_UPDATES_URL;
     else env.COURSE_UPDATES_URL = address;
     return spawnSync(process.execPath, ["--import", import.meta.resolve("tsx"), resolve("scripts/course/update.ts"), page],
@@ -53,17 +54,36 @@ function fixture() {
   return { board, run, source };
 }
 
-it("saves the seed and recipe in one support lead commit with the recipe message", () => {
+it("saves only the seed and record in one commit authored by Support lead and committed by Learner with the recipe message", () => {
   const { board, run } = fixture();
   const result = run();
   expect(result.stdout.trim()).toBe("The update is in, in its own commit. Start your board with npm run dev and look.");
   expect(result.status).toBe(0);
   expect(git(board, "log", "-1", "--format=%an <%ae>%n%cn <%ce>%n%s").trim().split("\n")).toEqual([
-    "Support lead <support-lead@example.com>", "Support lead <support-lead@example.com>", recipe.message,
+    "Support lead <support-lead@example.com>", "Learner <learner@example.com>", recipe.message,
   ]);
   expect(git(board, "diff", "--name-only", "HEAD^", "HEAD").trim().split("\n")).toEqual([record, seed]);
   expect(git(board, "status", "--porcelain")).toBe("");
   expect(readFileSync(join(board, seed), "utf8")).toBe(original.replaceAll('"old"', '"next"').replace('"First",', '"First"'));
+});
+
+it("uses the learner as author and committer and prefixes the subject with Support lead in learner mode", () => {
+  const { board } = fixture();
+  const parent = { ...process.env, GIT_AUTHOR_NAME: "Parent", GIT_AUTHOR_EMAIL: "parent@example.com",
+    GIT_COMMITTER_NAME: "Parent", GIT_COMMITTER_EMAIL: "parent@example.com" };
+  const { env, message } = updateCommit("learner", recipe.message, parent);
+  execFileSync("git", ["commit", "--allow-empty", "-qm", message], { cwd: board, env });
+  expect(git(board, "log", "-1", "--format=%an <%ae>%n%cn <%ce>%n%s").trim().split("\n")).toEqual([
+    "Learner <learner@example.com>", "Learner <learner@example.com>", "Support lead: " + recipe.message,
+  ]);
+});
+
+it("ignores an inherited committer when saving the default update", () => {
+  const { board, run, source } = fixture();
+  const result = run(source, "p2.3", { ...process.env,
+    GIT_COMMITTER_NAME: "Parent", GIT_COMMITTER_EMAIL: "parent@example.com" });
+  expect(result.status).toBe(0);
+  expect(git(board, "log", "-1", "--format=%cn <%ce>").trim()).toBe("Learner <learner@example.com>");
 });
 
 it("reads the address from the course file and records the fault line", () => {

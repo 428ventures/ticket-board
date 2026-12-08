@@ -8,12 +8,25 @@ export type Recipe = { page: string; message: string; steps: Step[] };
 
 const object = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 const string = (value: unknown): value is string => typeof value === "string" && value.length > 0;
+export const stepValidators = {
+  renameStatus: (value: unknown) => object(value) && string(value.from) && string(value.to),
+  dropCommaAfter: (value: unknown) => object(value) && string(value.ticket) && string(value.field),
+};
+
 function validStep(step: unknown): step is Step {
   if (!object(step) || Object.keys(step).length !== 1) return false;
-  const rename = step.renameStatus;
-  const drop = step.dropCommaAfter;
-  return (object(rename) && string(rename.from) && string(rename.to))
-    || (object(drop) && string(drop.ticket) && string(drop.field));
+  return Object.entries(stepValidators).some(([kind, validate]) => validate(step[kind]));
+}
+
+export function updateCommit(author: "support lead" | "learner", message: string, parent: NodeJS.ProcessEnv) {
+  const env = { ...parent };
+  for (const key of Object.keys(env)) {
+    if (key.startsWith("GIT_COMMITTER_") || (author === "learner" && key.startsWith("GIT_AUTHOR_"))) delete env[key];
+  }
+  if (author === "learner") return { env, message: "Support lead: " + message };
+  env.GIT_AUTHOR_NAME = "Support lead";
+  env.GIT_AUTHOR_EMAIL = "support-lead@example.com";
+  return { env, message };
 }
 
 export function readRecipe(raw: string, page: string): Recipe {

@@ -18,7 +18,11 @@ it.each([
   ["reports the missing update", "absent", [1, 4, 5]],
   ["rejects fixes included in the update itself", "early", [4]],
   ["rejects both fixes saved in one learner commit", "together", [4]],
-  ["rejects a later fix by the update author", "author", [4]],
+  ["counts separate fixes made with the same learner email as the update", "same-email", []],
+  ["rejects combined fixes even with the same learner email as the update", "same-email-together", [4]],
+  ["counts a support-lead@example.com fix that adds no update record", "author", []],
+  ["skips a later commit that adds another file under course/updates/", "later-update", [4]],
+  ["counts a learner fix that edits an existing file under course/updates/", "edit-with-fix", []],
   ["reports the broken seed without losing the other rows", "broken", [2, 3, 4]],
   ["rejects a note naming the wrong seed line", "seed-line", [5]],
   ["rejects a code line without the new status", "code-line", [5]],
@@ -55,14 +59,16 @@ it.each([
         steps: [{ renameStatus: { from: "open", to: "in_progress" } }, { dropCommaAfter: { ticket: "T-1", field: "subject" } }] }));
       write(seed, scenario === "early" ? renamed : broken);
       if (scenario === "early") write(code, source);
-      save("Change codes", true);
+      save("Change codes", !["same-email", "same-email-together", "edit-with-fix"].includes(scenario));
     }
     if (scenario !== "early" && scenario !== "absent") {
       if (scenario !== "broken") {
         write(seed, scenario === "restored" ? original : renamed);
-        if (scenario !== "together") save("Let the board read tickets");
+        if (scenario !== "together" && scenario !== "same-email-together") save("Let the board read tickets");
       }
       write(code, source);
+      if (scenario === "later-update") write("course/updates/p2.4.json", "{}");
+      if (scenario === "edit-with-fix") write(path, "{}");
       save("Show the right words", scenario === "author");
     }
     if (scenario === "edited-record") write(path, "{}");
