@@ -6,7 +6,7 @@ in that starter and the starter's commit, so they can be brought up to date toge
 | Board file | Source file in the desk starter | Source commit | Changed or as is |
 | --- | --- | --- | --- |
 | `.nvmrc` | `.nvmrc` | `055b7b2` | As is |
-| `.devcontainer/devcontainer.json` | `.devcontainer/devcontainer.json` | `055b7b2` | Board name, port label, and the install command (packages, both assistants' editor extensions, Claude Code's terminal tool), and the side bar with Copilot's chat closed on first open. The desk starter may take the same set-up with its own name and port label |
+| `.devcontainer/devcontainer.json` | `.devcontainer/devcontainer.json` | `055b7b2` | Board name, port label, and the install command (packages, both assistants' editor extensions, Claude Code's terminal tool). The desk starter may take the same set-up with its own name and port label |
 | `.github/workflows/start-up.yml` | `.github/workflows/start-up.yml` | `055b7b2` | Set only the learner name |
 | `.github/workflows/board-starts.yml` | `.github/workflows/desk-starts.yml` | `055b7b2` | Board name |
 | `.github/workflows/course-checks.yml` | `.github/workflows/course-checks.yml` | `055b7b2` | Check notes on push to main |
