@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 
 // Use the HTML parser that ships with Next.
 type Element = {
+  getAttribute(name: string): string | undefined;
   structuredText: string;
   querySelector(selector: string): Element | null;
   querySelectorAll(selector: string): Element[];
@@ -12,9 +13,13 @@ const { parse } = createRequire(import.meta.url)("next/dist/compiled/node-html-p
 };
 export const compact = (text: string) => text.replace(/\s+/g, " ").trim();
 
-export function readPage(html: string) {
+export function pageBody(html: string) {
   const document = parse(html);
   for (const node of document.querySelectorAll("head,script,style,template,noscript")) node.remove();
-  const body = document.querySelector("body") ?? document;
+  return document.querySelector("body") ?? document;
+}
+
+export function readPage(html: string) {
+  const body = pageBody(html);
   return { text: compact(body.structuredText) };
 }

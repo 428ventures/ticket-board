@@ -1,7 +1,11 @@
-export const trainings = ["p1.0", "p1.1", "p1.2", "p1.3"];
+export const trainings = ["p1.0", "p1.1", "p1.2", "p1.3", "p2.1"];
+
+export function notePath(page: string) {
+  return "course/" + page.split(".")[0] + "/" + page + ".md";
+}
 
 export function select(paths: string[]) {
-  return trainings.slice(1).filter(page => paths.includes("course/p1/" + page + ".md"));
+  return trainings.slice(1).filter(page => paths.includes(notePath(page)));
 }
 
 export function boardOptions(selected: string[]) {

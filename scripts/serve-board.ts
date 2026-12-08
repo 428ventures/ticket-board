@@ -16,6 +16,8 @@ async function freePort() {
 
 type Mode = "check" | "smoke";
 
+type Page = { status: number; html: string };
+
 export async function fetchPage(base: string, mode: Mode, fetchLocal = fetch) {
   if (mode === "smoke") {
     const health = await fetchLocal(base + "/api/health", { signal: AbortSignal.timeout(2000) });
@@ -26,7 +28,8 @@ export async function fetchPage(base: string, mode: Mode, fetchLocal = fetch) {
 }
 
 // Build once, read the page from the running board, then stop the server.
-export async function renderBoard(cwd: string, mode: Mode) {
+export async function renderBoard<T = never>(cwd: string, mode: Mode,
+  visit?: (base: string) => Promise<T>): Promise<Page & { visited?: T }> {
   const next = resolve(cwd, "node_modules/next/dist/bin/next");
   const env = { ...process.env, NEXT_TELEMETRY_DISABLED: "1" };
   const options = { cwd, env, stdio: mode === "check" ? "ignore" as const : "inherit" as const };
@@ -42,7 +45,7 @@ export async function renderBoard(cwd: string, mode: Mode) {
     while (Date.now() < deadline) {
       if (server.exitCode !== null || server.signalCode !== null) throw new Error("The board stopped during startup.");
       const page = await fetchPage(base, mode).catch(() => null);
-      if (page) return page;
+      if (page) return visit ? { ...page, visited: await visit(base) } : page;
       await delay(250);
     }
     throw new Error("The board did not respond in time.");

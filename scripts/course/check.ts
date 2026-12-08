@@ -3,6 +3,7 @@ import { changes, git, revision } from "../../course/checks/lib/repository";
 import { uncommittedWarning } from "../../course/checks/lib/uncommitted";
 import { line } from "../../course/checks/lib/labels";
 import { boardOptions, select, trainings } from "../../course/checks/registry";
+import { checkTicketPages } from "../../course/checks/p2-1";
 import { checkOnline } from "../../course/checks/p1-3";
 import { checkCopy } from "../../course/checks/p1-0";
 import { checkCounts, checkFirstBoard, inspectBoard } from "../../course/checks/p1-board";
@@ -42,6 +43,7 @@ async function main() {
     // The final note can arrive several pushes after the prediction.
     report(await checkOnline(repo, values.changed ? root() : base, head));
   }
+  if (selected.includes("p2.1")) report(await checkTicketPages(repo, head));
 }
 main().catch(error => {
   console.error(error.message);

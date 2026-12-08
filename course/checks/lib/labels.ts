@@ -22,6 +22,14 @@ const labels: Record<string, string> = {
   "P1.3-V3": "your categories commit holds the settings file only",
   "P1.3-V4": "your live link answers",
   "P1.3-V5": "the live board shows its name and your categories",
+  "P2.1-V1": "the board starts",
+  "P2.1-V2": "a page opens for every ticket",
+  "P2.1-V3": "prediction sent before the build",
+  "P2.1-V4": "the data value's line is in the data file",
+  "P2.1-V5": "the worked-out value's line works it out",
+  "P2.1-V6": "the data file is back as it was",
+  "P2.1-V7": "the label change is your own commit",
+  "P2.1-V8": "your note's six fields are filled",
 };
 export function line(row: CheckResult) {
   const head = (row.pass ? "PASS " : "FAIL ") + row.id + " (" + labels[row.id] + ")";
