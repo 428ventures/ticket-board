@@ -20,6 +20,8 @@ it.each([
   ["accepts status words shown once per column and on each ticket page", "on_hold", 0, "columns"],
   ["reports missing board words for the first affected ticket", "on_hold", 2, "board", `The board does not show "Received", the status of ticket T-0. ${guidance}`],
   ["reports missing words on a ticket page", "on_hold", 2, "page", `Ticket T-1's page does not show "Received". ${guidance}`],
+  ["rejects \"Resolved\" for \"Solved\" on the board and the page", "on_hold", 2, "old-label", `The board does not show "Solved", the status of ticket T-1. ${guidance}`],
+  ["rejects \"Resolved\" for \"Solved\" on a ticket page", "on_hold", 2, "old-label-page", `Ticket T-1's page does not show "Solved". ${guidance}`],
   ["reports a ticket page that did not open", "on_hold", 2, "unopened", "Ticket T-1's page did not open."],
   ["reports missing learner words on T-990's page", "on_hold", 5, "custom-page", `Your ticket T-990's page does not show "Paused for now". ${customGuidance}`],
   ["reports missing learner words on the board", "on_hold", 5, "custom-board", `The board does not show "Paused for now" for your status. ${customGuidance}`],
@@ -42,7 +44,7 @@ it.each([
   try {
     for (const folder of ["course/p2", "src/seed", "app/detail/[id]"]) mkdirSync(join(dir, folder), { recursive: true });
     git(dir, "init", "-q");
-    const tickets = ["First", "Second"].map((subject, i) => ({ id: "T-" + i, status: "new", subject }));
+    const tickets = ["First", "Second"].map((subject, i) => ({ id: "T-" + i, status: (scenario === "old-label" || scenario === "old-label-page") && i === 1 ? "resolved" : "new", subject }));
     const seed = "src/seed/tickets.json";
     const statuses = ["new", "open", "resolved"];
     write(seed, JSON.stringify({ tickets, statuses }));
@@ -66,7 +68,8 @@ it.each([
     save("Add my status");
     vi.mocked(withTree).mockImplementation(async (_ctx, _ref, visit) => visit(dir, dir));
     const current = () => JSON.parse(readFileSync(join(dir, seed), "utf8")).tickets as typeof tickets;
-    const words = (status: string) => status === "new" ? "RECEIVED" : "Paused for now";
+    const words = (status: string, page = false) => status === "new" ? "RECEIVED"
+      : status === "resolved" ? (scenario === "old-label-page" && !page ? "Solved" : "Resolved") : "Paused for now";
     const home = () => {
       const list = current();
       if (!scenario || statusTouchesCode) {
@@ -75,7 +78,7 @@ it.each([
       const groups = Map.groupBy(list, ticket => ticket.status);
       return Array.from(groups, ([status, group]) => {
         const hidden = (scenario === "board" && status === "new") || (scenario === "custom-board" && status === code);
-        const heading = hidden ? "" : words(status);
+        const heading = hidden ? "" : words(status) + " (" + group.length + ")";
         const links = group.map(t => '<li><a href="/detail/' + t.id + '">' + t.subject + '</a></li>');
         return '<section><h2>' + heading + '</h2><ul>' + links.join("") + '</ul></section>';
       }).join("");
@@ -85,7 +88,7 @@ it.each([
       if (!t) return new Response(home());
       if (scenario === "unopened" && t.id === "T-1") return new Response("", { status: 404 });
       const hidden = (scenario === "page" && t.id === "T-1") || (scenario === "custom-page" && t.id === "T-990");
-      return new Response(t.subject + " " + (hidden ? "" : words(t.status)));
+      return new Response(t.subject + " " + (hidden ? "" : words(t.status, true)));
     });
     vi.mocked(renderBoard).mockImplementation(async (_dir, _mode, visit) => ({
       status: 200, html: home(), visited: await visit?.("http://board.test"),

@@ -36,8 +36,11 @@ function builtAfterPrediction(repo: string, head: string, prediction: string | u
   return code.some(commit => own === -1 || later.indexOf(commit.sha) < own);
 }
 
+// The words as a whole phrase, case-blind: "Resolved" does not show "Solved".
 function shows(text: string | undefined, words: string) {
-  return text !== undefined && compact(text).toLowerCase().includes(compact(words).toLowerCase());
+  if (text === undefined) return false;
+  const phrase = compact(words).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<!\\p{L})${phrase}(?!\\p{L})`, "u").test(compact(text).toLowerCase());
 }
 
 function namedLine(tree: ReturnType<typeof snapshot>, field: string, pages: Map<string, OpenPage>) {
