@@ -8,7 +8,7 @@
     "test": "vitest run",
     "typecheck": "node scripts/next.mjs typegen && tsc --noEmit && echo Typecheck passed.",
     "smoke": "node --import tsx scripts/smoke.ts",
-    "update": "node --import tsx scripts/course/update.ts",
+    "get-update": "node --import tsx scripts/course/update.ts",
     "check": "node --import tsx scripts/course/check.ts",
     "hand-in": "node --import tsx scripts/course/hand-in.ts",
     "tutor": "node --import tsx scripts/course/tutor.ts"

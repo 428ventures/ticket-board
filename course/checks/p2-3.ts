@@ -71,7 +71,7 @@ export async function checkWhenItBreaks(repo: string, head: string) {
   } catch { /* Report the build failure alongside the history and note rows. */ }
   const buildHint = "Run npm run smoke and fix the first error it prints.";
   return [
-    result("P2.3-V1", added ? "" : "Bring the update in with npm run update -- p2.3."),
+    result("P2.3-V1", added ? "" : "Bring the update in with npm run get-update -- p2.3."),
     result("P2.3-V2", starts ? "" : buildHint),
     result("P2.3-V3", data ? ticketWordsProblem(data.tickets, home, pages, status, details?.rename,
       "Follow the ticket through the function that decides the words, and fix it there by hand.") : buildHint),

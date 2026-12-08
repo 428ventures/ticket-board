@@ -96,7 +96,13 @@ it.each([
 
 it("gives the exact update command in step one and keeps the new code out of the ticket", () => {
   const ticket = readFileSync("course/tickets/p2/p2-3-when-it-breaks.md", "utf8");
-  expect(ticket.split(/^1\. /m)[1].split(/^2\. /m)[0]).toContain("`npm run update -- p2.3`");
+  expect(ticket.split(/^1\. /m)[1].split(/^2\. /m)[0]).toContain("`npm run get-update -- p2.3`");
   expect(ticket).not.toContain("pending_cust");
   expect(ticket.toLowerCase()).not.toMatch(/\bcomma\b/);
+});
+
+it("names the command get-update, never update, so it cannot be mistaken for npm update", () => {
+  const scripts = JSON.parse(readFileSync("package.json", "utf8")).scripts;
+  expect(scripts["get-update"]).toBe("node --import tsx scripts/course/update.ts");
+  expect(scripts.update).toBeUndefined();
 });

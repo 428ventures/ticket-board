@@ -81,6 +81,7 @@ it.each([
     const rows = await checkWhenItBreaks(dir, "HEAD");
     expect(rows.map(row => [row.id, row.pass])).toEqual(Array.from({ length: 6 }, (_v, i) =>
       ["P2.3-V" + (i + 1), !(failed as readonly number[]).includes(i + 1)]));
+    if (scenario === "absent") expect(rows[0].message).toBe("Bring the update in with npm run get-update -- p2.3.");
     if (scenario === "page") expect(rows[2].message).toBe(`Ticket T-1's page does not show "${label}". Follow the ticket through the function that decides the words, and fix it there by hand.`);
     expect(renderBoard).toHaveBeenCalledTimes(1);
   } finally { rmSync(dir, { recursive: true, force: true }); }
