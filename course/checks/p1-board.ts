@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { emptyColumnProblem, fillEmptyStatuses } from "./lib/empty";
+import { categoriesProblem, emptyColumnProblem, fillEmptyStatuses, unseenCategory } from "./lib/empty";
 import type { BoardData, BoardSettings } from "../../src/domain/board";
 import { renderBoard } from "../../scripts/serve-board";
 import { commits } from "./lib/commits";
@@ -20,30 +20,39 @@ export async function inspectBoard(repo: string, base: string, head: string, opt
     const first = await renderBoard(dir, "check");
     const text = readPage(first.html).text;
     let emptyProblem = "";
+    let categoryProblem = "";
     if (options.emptyColumn && first.status === 200) {
       const filled = fillEmptyStatuses(data);
-      if (filled.tickets.length > data.tickets.length) {
-        const failed = "Your board stopped when the empty column got tickets. Ask your assistant to make the board work when every column has tickets.";
-        try {
+      const addedTickets = filled.tickets.length > data.tickets.length;
+      const unseen = unseenCategory(data, settings);
+      const changed = { ...settings, categories: [...settings.categories, unseen] };
+      const failed = "Your board stopped when the empty column got tickets or the categories changed. Ask your assistant to make the board work with any tickets and categories.";
+      try {
+        if (addedTickets) {
           await writeFile(join(dir, "src/seed/tickets.json"), JSON.stringify(filled));
-          const second = await renderBoard(dir, "check");
-          emptyProblem = second.status === 200 ? emptyColumnProblem(text, readPage(second.html).text) : failed;
-        } catch {
-          emptyProblem = failed;
         }
+        await writeFile(join(dir, "config/board.settings.json"), JSON.stringify(changed));
+        const second = await renderBoard(dir, "check");
+        if (second.status !== 200) throw new Error(failed);
+        const textB = readPage(second.html).text;
+        if (addedTickets) emptyProblem = emptyColumnProblem(text, textB);
+        categoryProblem = categoriesProblem(settings.categories, text, unseen, textB);
+      } catch {
+        emptyProblem = failed;
+        categoryProblem = failed;
       }
     }
-    return { ...first, text, emptyProblem };
-  }, "copy").catch(() => ({ status: 0, html: "", text: "", emptyProblem: "" }));
+    return { ...first, text, emptyProblem, categoryProblem };
+  }, "copy").catch(() => ({ status: 0, html: "", text: "", emptyProblem: "", categoryProblem: "" }));
   return {
     tree, data, settings, repo, history: commits(repo, base, head),
     starts: page.status === 200 ? "" : "Run npm run smoke and fix the first error it prints.",
-    html: page.html, text: page.text, emptyProblem: page.emptyProblem,
+    html: page.html, text: page.text, emptyProblem: page.emptyProblem, categoryProblem: page.categoryProblem,
   };
 }
 type Board = Awaited<ReturnType<typeof inspectBoard>>;
 
-export function checkFirstBoard({ tree, starts, history, data, settings, text, emptyProblem }: Board) {
+export function checkFirstBoard({ tree, starts, history, data, settings, text, emptyProblem, categoryProblem }: Board) {
   return [
     result("P1.1-V1", starts),
     result("P1.1-V2", nameProblem(settings.name, text)),
@@ -52,6 +61,7 @@ export function checkFirstBoard({ tree, starts, history, data, settings, text, e
     result("P1.1-V5", noteProblem(note(tree.read("course/p1/p1.1.md")))),
     result("P1.1-V6", predictionProblem(history)),
     result("P1.1-V7", starts || emptyProblem),
+    result("P1.1-V8", starts || categoryProblem),
   ];
 }
 export function checkCounts({ tree, starts, history, data, text, repo }: Board) {

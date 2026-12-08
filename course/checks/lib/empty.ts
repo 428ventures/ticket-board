@@ -1,4 +1,4 @@
-import type { BoardData } from "../../../src/domain/board";
+import type { BoardData, BoardSettings } from "../../../src/domain/board";
 
 function words(text: string) {
   return text.toLowerCase().match(/\p{L}+/gu) ?? [];
@@ -16,10 +16,25 @@ export function fillEmptyStatuses(data: BoardData): BoardData {
       while (usedWords.has(subject.toLowerCase())) subject += "x";
       usedWords.add(subject.toLowerCase());
       while (ids.has("T-" + nextId)) nextId++;
+      // Copy the first ticket so the added tickets keep its existing category.
       tickets.push({ ...data.tickets[0], id: "T-" + nextId++, status, subject });
     }
   }
   return { ...data, tickets };
+}
+
+export function unseenCategory(data: BoardData, settings: BoardSettings) {
+  const contents = JSON.stringify([data, settings]).toLowerCase();
+  let category = "Vellumtide";
+  while (contents.includes(category.toLowerCase())) category += "x";
+  return category;
+}
+
+export function categoriesProblem(listed: string[], textA: string, unseen: string, textB: string) {
+  const first = textA.toLowerCase();
+  if (listed.every(category => first.includes(category.toLowerCase())) &&
+      textB.toLowerCase().includes(unseen.toLowerCase())) return "";
+  return "Your board does not show the categories from the settings file. Ask your assistant to show the list from config/board.settings.json.";
 }
 
 export function emptyColumnProblem(textA: string, textB: string) {
