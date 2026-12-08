@@ -38,3 +38,15 @@ it("prints the manual hand-in commands after git status in ticket step 2", async
   const block = /```sh\n([\s\S]*?)\n *```/.exec(step)?.[1];
   expect(block?.replace(/^   /gm, "")).toBe("git status\n" + manual);
 });
+
+it("pushes in every ticket the way hand-in prints it", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const { manual } = await import("../../../scripts/course/hand-in-lines");
+  const push = manual.split("\n").find(line => line.startsWith("git push"));
+  const pushes = readdirSync("course/tickets", { recursive: true, encoding: "utf8" })
+    .filter(file => file.endsWith(".md"))
+    .flatMap(file => readFileSync("course/tickets/" + file, "utf8").split("\n")
+      .map(line => line.trim()).filter(line => line.startsWith("git push")).map(line => [file, line]));
+  expect(pushes.length).toBeGreaterThan(0);
+  expect(pushes.filter(([, line]) => line !== push)).toEqual([]);
+});

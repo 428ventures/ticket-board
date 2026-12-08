@@ -1,0 +1,112 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fetchPage, renderBoard } from "../../scripts/serve-board";
+import type { BoardData } from "../../src/domain/board";
+import { usedFiles } from "./lib/imports";
+import { note, noteProblem } from "./lib/note";
+import { git, snapshot } from "./lib/repository";
+import { result } from "./lib/result";
+import { routeFile } from "./lib/route-file";
+import { addStatusTicket, learnerStatus, statusWords, ticketCard, ticketsBack } from "./lib/status-words";
+import { compact } from "./lib/text";
+import { openTicket, pathAliases, predictionHistory, type OpenPage } from "./lib/ticket-build";
+import { seedPath, ticketLinks } from "./lib/ticket-pages";
+import { withTree } from "./lib/worktree";
+import { notePath } from "./registry";
+
+type Status = ReturnType<typeof learnerStatus>;
+
+function statusProblem(status: Status, data: BoardData) {
+  if (!status) return 'Under "What I changed by hand", give your code in backticks and its words in quotes.';
+  if (Object.hasOwn(statusWords, status.code)) return "Choose your own status code outside the ticket's table.";
+  if (status.code === "waiting_for_part") return "Choose another status code. A later ticket uses waiting_for_part.";
+  if (!data.statuses.includes(status.code)) return "Add your code to statuses in src/seed/tickets.json.";
+  return "";
+}
+
+// The build is a code commit after the prediction and before the commit that adds the learner's own status,
+// which changes code too.
+function builtAfterPrediction(repo: string, head: string, prediction: string | undefined, code: { sha: string }[], status: Status) {
+  if (!prediction) return false;
+  const later = git(repo, "rev-list", "--first-parent", "--reverse", prediction + ".." + head).trim().split("\n").filter(Boolean);
+  const own = status ? later.findIndex(sha => {
+    try { return (JSON.parse(snapshot(repo, sha).read(seedPath)) as BoardData).statuses.includes(status.code); }
+    catch { return false; }
+  }) : -1;
+  return code.some(commit => own === -1 || later.indexOf(commit.sha) < own);
+}
+
+function shows(text: string | undefined, words: string) {
+  return text !== undefined && compact(text).toLowerCase().includes(compact(words).toLowerCase());
+}
+
+function namedLine(tree: ReturnType<typeof snapshot>, field: string, pages: Map<string, OpenPage>) {
+  const ref = /([\w./@()[\]-]+):(\d+)/.exec(field);
+  if (!ref || !/\.[cm]?[jt]sx?$/.test(ref[1])) return false;
+  const file = ref[1].replace(/^\.\//, "");
+  const source = tree.read(file);
+  if (!source.split("\n")[Number(ref[2]) - 1]?.trim()) return false;
+  if (Object.values(statusWords).filter(words => shows(source, words)).length < 3) return false;
+  const files = [...tree.files];
+  const routes = new Set(["/", ...Array.from(pages.values(), page => page.path)].map(url => routeFile(files, url)));
+  const aliases = pathAliases(tree);
+  return [...routes].some(route => route && usedFiles(route, tree.read, path => tree.files.has(path), aliases).has(file));
+}
+
+export async function checkStatusWords(repo: string, head: string) {
+  const tree = snapshot(repo, head);
+  const path = notePath("p2.2");
+  const fields = note(tree.read(path));
+  const status = learnerStatus(fields["What I changed by hand"]);
+  const data: BoardData = JSON.parse(tree.read(seedPath));
+  const history = predictionHistory(repo, head, path);
+  const original = history.prediction && snapshot(repo, history.prediction).read(seedPath);
+  let starts = false;
+  let home = "";
+  const pages = new Map<string, OpenPage>();
+  let custom = statusProblem(status, data);
+  if (!custom) custom = "Show your status's words on its ticket on the board.";
+
+  await withTree({ repo }, head, async dir => {
+    const first = await renderBoard(dir, "check", async base => {
+      const board = await fetchPage(base, "check");
+      if (board?.status !== 200) return;
+      const links = ticketLinks(board.html, base, data.tickets);
+      for (const ticket of data.tickets) {
+        const page = await openTicket(base, links.get(ticket.id) ?? [], ticket.subject);
+        if (page) pages.set(ticket.id, page);
+      }
+    });
+    starts = first.status === 200;
+    home = first.html;
+    if (!starts || !status || statusProblem(status, data) || !data.tickets.length) return;
+    const added = addStatusTicket(data, status.code);
+    await writeFile(join(dir, seedPath), JSON.stringify(added));
+    const second = await renderBoard(dir, "check", async base => {
+      const board = await fetchPage(base, "check");
+      return board?.status === 200 && shows(ticketCard(board.html, added.tickets, "T-990"), status.words);
+    });
+    if (second.status === 200 && second.visited) custom = "";
+  }, "copy").catch(() => { /* Keep results from completed renders. */ });
+
+  let missing = "";
+  for (const ticket of data.tickets) {
+    const words = Object.hasOwn(statusWords, ticket.status) ? statusWords[ticket.status as keyof typeof statusWords]
+      : status?.code === ticket.status ? status.words : undefined;
+    if (!words || !shows(ticketCard(home, data.tickets, ticket.id), words) || !shows(pages.get(ticket.id)?.text, words)) {
+      missing = `Ticket ${ticket.id} does not show "${words ?? ticket.status}". Ask your assistant to show each ticket's status in the ticket's words, on the board and on its page.`;
+      break;
+    }
+  }
+  return [
+    result("P2.2-V1", starts ? "" : "Run npm run smoke and fix the first error it prints."),
+    result("P2.2-V2", missing),
+    result("P2.2-V3", builtAfterPrediction(repo, head, history.prediction, history.code, status) ? "" : "Save and send your P2.2 prediction before the first code change."),
+    result("P2.2-V4", namedLine(tree, fields["What happened"], pages) ? "" :
+      "Name the file and line where the code decides a status's words, like `src/domain/status.ts:3`."),
+    result("P2.2-V5", custom),
+    result("P2.2-V6", status && original && ticketsBack(JSON.parse(original), data, status.code) ? "" :
+      "Put the tickets in `src/seed/tickets.json` back exactly as they were; only your status is new."),
+    result("P2.2-V7", noteProblem(fields)),
+  ];
+}

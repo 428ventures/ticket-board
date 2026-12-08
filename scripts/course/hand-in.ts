@@ -5,9 +5,9 @@ import { manual, message, noteLink } from "./hand-in-lines";
 function handIn() {
   const { positionals, values } = parseArgs({ allowPositionals: true, options: { "by-hand": { type: "boolean" } } });
   const page = positionals[0]?.toLowerCase();
-  if (positionals.length !== 1 || !["p1.1", "p1.2", "p1.3", "p2.1"].includes(page))
-    throw new Error("Choose p1.1, p1.2, p1.3 or p2.1.");
-  if (page === "p1.3" || page === "p2.1") return console.log(manual);
+  if (positionals.length !== 1 || !["p1.1", "p1.2", "p1.3", "p2.1", "p2.2"].includes(page))
+    throw new Error("Choose p1.1, p1.2, p1.3, p2.1 or p2.2.");
+  if (page === "p1.3" || page === "p2.1" || page === "p2.2") return console.log(manual);
 
   const repo = git(".", "rev-parse", "--show-toplevel").trim();
   if (!git(repo, "status", "--porcelain").trim()) return console.log("Nothing to commit.");

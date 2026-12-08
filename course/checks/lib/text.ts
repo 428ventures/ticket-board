@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 
 // Use the HTML parser that ships with Next.
 type Element = {
+  parentNode: Element | null;
   getAttribute(name: string): string | undefined;
   structuredText: string;
   querySelector(selector: string): Element | null;

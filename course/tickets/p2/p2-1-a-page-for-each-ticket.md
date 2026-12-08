@@ -12,7 +12,7 @@ When we click a ticket we want to see everything about it on its own page, and h
    ```sh
    git add course/p2/p2.1.md
    git commit -m "<why>"
-   git push
+   git push origin main
    ```
 
 2. Ask your assistant for a page for each ticket that opens from the board and shows the ticket and how long it has been open.

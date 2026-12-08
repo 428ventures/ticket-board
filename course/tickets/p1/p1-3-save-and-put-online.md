@@ -13,7 +13,7 @@ We would like a link that opens the board. Choose categories that suit the reque
    ```sh
    git add course/p1/p1.3.md
    git commit -m "<why>"
-   git push
+   git push origin main
    ```
 
 3. Edit the categories in `config/board.settings.json` by hand. Keep every category your tickets already use, and add at least one of your own.
@@ -22,7 +22,7 @@ We would like a link that opens the board. Choose categories that suit the reque
    ```sh
    git add config/board.settings.json
    git commit -m "<why>"
-   git push
+   git push origin main
    ```
 
 4. Open your live link and check that your board's name shows and your new category appears in your board's list of categories.

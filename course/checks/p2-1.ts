@@ -2,14 +2,14 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fetchPage, renderBoard } from "../../scripts/serve-board";
 import type { BoardData, Ticket } from "../../src/domain/board";
-import ts from "typescript";
+import { openTicket, pathAliases, predictionHistory, type OpenPage } from "./lib/ticket-build";
 import { usedFiles } from "./lib/imports";
 import { routeFile } from "./lib/route-file";
 import { isCode } from "./lib/history";
-import { filled, note, noteProblem } from "./lib/note";
-import { changes, git, snapshot } from "./lib/repository";
+import { note, noteProblem } from "./lib/note";
+import { git, snapshot } from "./lib/repository";
 import { result } from "./lib/result";
-import { compact, readPage } from "./lib/text";
+import { compact } from "./lib/text";
 import { labelProblem } from "./lib/ticket-label";
 import { chosenTicket, moveOpened, references, seedPath, ticketLinks } from "./lib/ticket-pages";
 import { withTree } from "./lib/worktree";
@@ -22,14 +22,7 @@ const unchanged = "When the ticket's opened date changed, its page did not. Name
 const controlChanged = "The ticket pages change even when no date changes. Show how long a ticket has been open in days.";
 
 function ticketHistory(repo: string, head: string) {
-  const revisions = (...args: string[]) => git(repo, "rev-list", "--first-parent", "--reverse", ...args).trim().split("\n").filter(Boolean);
-  const prediction = revisions(head, "--", path).find(sha => {
-    const tree = snapshot(repo, sha);
-    return filled(note(tree.read(path))["What I predicted"]);
-  });
-  const later = prediction ? revisions(prediction + ".." + head) : [];
-  const code = later.map(sha => ({ sha, paths: changes(repo, sha + "^1", sha).map(c => c.path) }))
-    .filter(c => c.paths.some(isCode));
+  const { prediction, code } = predictionHistory(repo, head, path);
   const last = code.at(-1);
   const label = last && { ...last, message: git(repo, "show", "-s", "--format=%B", last.sha).trim() };
   const diff = label ?
@@ -37,30 +30,7 @@ function ticketHistory(repo: string, head: string) {
   return { prediction, code, label, diff };
 }
 
-type OpenPage = { path: string; text: string };
-async function openTicket(base: string, paths: string[], subject: string) {
-  for (const path of paths) {
-    try {
-      const response = await fetch(base + path, { redirect: "manual", signal: AbortSignal.timeout(15000) });
-      if (response.status !== 200) continue;
-      const text = readPage(await response.text()).text;
-      if (text.includes(compact(subject))) return { path, text };
-    } catch { /* Another link may open the ticket. */ }
-  }
-}
-
 const invalidLine = "Name a line in the ticket page or in a file it uses: the line that works out how long the ticket has been open.";
-
-function pathAliases(tree: ReturnType<typeof snapshot>): Record<string, string[]> {
-  try {
-    const parsed = ts.parseConfigFileTextToJson("tsconfig.json", tree.read("tsconfig.json"));
-    const paths = parsed.config?.compilerOptions?.paths;
-    if (!parsed.error && paths && typeof paths === "object" && !Array.isArray(paths))
-      return Object.fromEntries(Object.entries(paths).filter((pair): pair is [string, string[]] =>
-        Array.isArray(pair[1]) && pair[1].every(value => typeof value === "string")));
-  } catch { /* An unreadable config has no aliases. */ }
-  return {};
-}
 
 async function inspect(repo: string, head: string, tickets: Ticket[], seed: string, chosen: string | undefined, lineProblem: (url?: string) => string) {
   let pages = new Map<string, OpenPage>();

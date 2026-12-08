@@ -30,6 +30,13 @@ const labels: Record<string, string> = {
   "P2.1-V6": "the data file is back as it was",
   "P2.1-V7": "the label change is your own commit",
   "P2.1-V8": "your note's six fields are filled",
+  "P2.2-V1": "the board starts",
+  "P2.2-V2": "every ticket shows its words",
+  "P2.2-V3": "prediction sent before the build",
+  "P2.2-V4": "the line you named decides the words",
+  "P2.2-V5": "your status shows your words",
+  "P2.2-V6": "the tickets are back as they were",
+  "P2.2-V7": "your note's six fields are filled",
 };
 export function line(row: CheckResult) {
   const head = (row.pass ? "PASS " : "FAIL ") + row.id + " (" + labels[row.id] + ")";
