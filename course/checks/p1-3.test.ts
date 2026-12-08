@@ -52,14 +52,65 @@ const check = (fetchPage = fetchBoard(), allowLocalhost = false) =>
 it("passes all five rows using the last settings change and first eligible link", async () => {
   predict();
   settings([...used, "Previous"]);
-  save("Hand in P1.2");
-  settings([...used, "Previous", "Delivery"]);
+  save("Try a category");
+  settings([...used, "Delivery"]);
   save("Track deliveries");
   finish("https://raw.githubusercontent.com/a/b [board](" + live + ") https://second.example.com");
   const fetchPage = fetchBoard();
   const rows = await check(fetchPage);
   expect(rows.map(r => [r.id, r.message])).toEqual([1, 2, 3, 4, 5].map(i => ["P1.3-V" + i, ""]));
   expect(fetchPage).toHaveBeenCalledExactlyOnceWith(live, { signal: expect.any(AbortSignal) });
+});
+
+it("checks corrected and retained categories against the prediction", async () => {
+  predict();
+  settings([...used, "Delivry", "Returns"]);
+  save("Track deliveries and returns");
+  settings([...used, "Delivery", "Returns"]);
+  save("Correct the spelling");
+  finish();
+  const rows = await check();
+  expect(rows[2].pass).toBe(true);
+  expect(rows[4].message).toBe("Your live board does not show Returns yet. If you sent it just now, wait a minute and run the check again.");
+  const typo = await check(vi.fn(async () => new Response("Tile desk Delivry Returns")));
+  expect(typo[4].message).toBe("Your live board does not show Delivery yet. If you sent it just now, wait a minute and run the check again.");
+});
+
+it("reports the first mixed settings commit before a later hand-in", async () => {
+  predict();
+  settings([...used, "Delivry"]);
+  write(notePath, "## What I predicted\nI expect to see deliveries.");
+  save("Track deliveries");
+  settings([...used, "Delivery"]);
+  save("Hand in P1.3");
+  expect((await check())[2].message).toBe("Save the settings file in a commit of its own, with nothing else in it.");
+});
+
+it("reports an earlier hand-in even after a clean settings commit", async () => {
+  predict();
+  settings([...used, "Delivry"]);
+  save("Hand in P1.3");
+  settings([...used, "Delivery"]);
+  save("Correct the spelling");
+  expect((await check())[2].message).toBe("Save your categories with your own `git commit` and a message that says why.");
+});
+
+it("requires a new category to survive the final settings commit", async () => {
+  settings([...used, "Existing"]);
+  predict();
+  settings([...used, "Delivery"]);
+  save("Try deliveries");
+  settings([...used, "Existing"]);
+  save("Restore the original categories");
+  expect((await check())[2].message).toBe("Add at least one category of your own to the list.");
+});
+
+it("rejects a codespace preview on both live rows without fetching", async () => {
+  finish("https://github.com/me/board https://desk-3000.app.github.dev " + live);
+  const fetchPage = fetchBoard();
+  const rows = await check(fetchPage);
+  expect(fetchPage).not.toHaveBeenCalled();
+  expect(rows.slice(3).map(r => r.message)).toEqual(Array(2).fill("That link is your codespace's private preview: only you can open it. Paste the link your host gave you."));
 });
 
 it("checks commit rows without calling fetch", async () => {

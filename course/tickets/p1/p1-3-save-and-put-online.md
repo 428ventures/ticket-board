@@ -7,7 +7,15 @@ We would like a link that opens the board. Choose categories that suit the reque
 ## Acceptance criteria
 
 1. Put your board online using `<host address: given before the course starts>`.
-2. Under "What I predicted" in `course/p1/p1.3.md`, write what the live link will show after you send your categories. Save and send the note by hand with `git add`, `git commit -m` and `git push`.
+2. Under "What I predicted" in `course/p1/p1.3.md`, write what the live link will show after you send your categories.
+   Save and send the note by hand. Replace `<why>` with your reason for the change.
+
+   ```sh
+   git add course/p1/p1.3.md
+   git commit -m "<why>"
+   git push
+   ```
+
 3. Edit the categories in `config/board.settings.json` by hand. Keep every category your tickets already use, and add at least one of your own.
    Save and send just the settings file. Replace `<why>` with your reason for the change.
 
@@ -17,5 +25,5 @@ We would like a link that opens the board. Choose categories that suit the reque
    git push
    ```
 
-4. Open your live link and check that your new category appears beside the board's name.
-5. Finish your note. Paste the live link under "What happened", then save and send the note by hand.
+4. Open your live link and check that your board's name shows and your new category appears in your board's list of categories.
+5. Finish your note. Paste the live link under "What happened", then save and send the note the same way as in step 2.

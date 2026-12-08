@@ -27,7 +27,8 @@ function categoryRows(repo: string, base: string, head: string) {
   const history = commits(repo, base, head);
   const prediction = history.findIndex(commit => commit.p13Prediction);
   const later = prediction < 0 ? [] : history.slice(prediction + 1);
-  const commit = later.findLast(change => change.paths.includes(settingsPath));
+  const settingsCommits = later.filter(change => change.paths.includes(settingsPath));
+  const commit = settingsCommits.at(-1);
   if (!commit) {
     const problem = prediction < 0
       ? "Fill What I predicted in your P1.3 note, then save and send it before your categories."
@@ -35,13 +36,19 @@ function categoryRows(repo: string, base: string, head: string) {
     return { order: problem, categories: problem, added: [] };
   }
 
-  const before = settingsAt(repo, commit.sha + "^1").categories;
+  const before = settingsAt(repo, history[prediction].sha).categories;
   const after = settingsAt(repo, commit.sha).categories;
   const added = after.filter(category => !before.includes(category));
+  for (const change of settingsCommits) {
+    if (change.paths.length !== 1) {
+      return { order: "", added, categories: "Save the settings file in a commit of its own, with nothing else in it." };
+    }
+    if (change.message.startsWith("Hand in")) {
+      return { order: "", added, categories: "Save your categories with your own `git commit` and a message that says why." };
+    }
+  }
   let categories = "";
-  if (commit.paths.length !== 1) categories = "Save the settings file in a commit of its own, with nothing else in it.";
-  else if (commit.message.startsWith("Hand in")) categories = "Save your categories with your own `git commit` and a message that says why.";
-  else if (!added.length) categories = "Add at least one category of your own to the list.";
+  if (!added.length) categories = "Add at least one category of your own to the list.";
   else {
     const data: BoardData = JSON.parse(fileAt(repo, commit.sha, "src/seed/tickets.json"));
     const missing = new Set(data.tickets.map(ticket => ticket.category).filter(category => !after.includes(category)));
@@ -56,15 +63,18 @@ function firstLink(raw: string, allowLocalhost: boolean) {
     const url = URL.parse(link);
     if (!url) continue;
     const host = url.hostname.replace(/\.$/, "");
-    if (url.protocol === "https:" && host !== "github.com" && !host.endsWith(".githubusercontent.com")) return link;
-    if (allowLocalhost && url.protocol === "http:" && host === "127.0.0.1" && url.port) return link;
+    if (url.protocol === "https:" && host !== "github.com" && !host.endsWith(".githubusercontent.com")) return { link, host };
+    if (allowLocalhost && url.protocol === "http:" && host === "127.0.0.1" && url.port) return { link, host };
   }
 }
 
-async function livePage(link: string | undefined, fetchPage: typeof fetch) {
-  if (!link) return { text: "", problem: "Paste your live link under What happened." };
+async function livePage(address: ReturnType<typeof firstLink>, fetchPage: typeof fetch) {
+  if (!address) return { text: "", problem: "Paste your live link under What happened." };
+  if (address.host.endsWith(".github.dev")) {
+    return { text: "", problem: "That link is your codespace's private preview: only you can open it. Paste the link your host gave you." };
+  }
   try {
-    const response = await fetchPage(link, { signal: AbortSignal.timeout(15_000) });
+    const response = await fetchPage(address.link, { signal: AbortSignal.timeout(15_000) });
     if (response.status === 200) return { text: readPage(await response.text()).text.toLowerCase(), problem: "" };
   } catch {
     // A timeout and an unavailable host give the learner the same next step.
