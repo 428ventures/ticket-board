@@ -35,9 +35,30 @@ it("requires a named code file at head changed after prediction outside the hand
   const { secondHistory, foundProblem } = await import("./history");
   const fields = "I found `src/old.ts` then `app/page.tsx`.";
   const files = new Set(code.paths);
-  expect(foundProblem(secondHistory([prediction, code, hand]), fields, files)).toBe("");
-  expect(foundProblem(secondHistory([code, prediction, hand]), fields, files)).toBeTruthy();
-  expect(foundProblem(secondHistory([prediction, code]), fields, new Set())).toBeTruthy();
-  expect(foundProblem(secondHistory([prediction, code]), "app/page.tsx", files)).toBeTruthy();
-  expect(foundProblem(secondHistory([code]), fields, files)).toMatch(/hand in your prediction first/i);
+  expect(foundProblem(secondHistory([prediction, code, hand]), fields, files, "Count missing.", files)).toBe("");
+  expect(foundProblem(secondHistory([code, prediction, hand]), fields, files, "Count missing.", files)).toBeTruthy();
+  expect(foundProblem(secondHistory([prediction, code]), fields, new Set(), "", files)).toBeTruthy();
+  expect(foundProblem(secondHistory([prediction, code]), "app/page.tsx", files, "", files)).toBeTruthy();
+  expect(foundProblem(secondHistory([code]), fields, files, "Count missing.", files)).toMatch(/hand in your prediction first/i);
+});
+
+const usualMessage = "Under What happened, put the path of the file changed for the count in backticks.";
+const buildMessage = "The file you named was not changed while the board was built. Search the project for where the count is shown and name that file.";
+const noteCommit = commit("n", { paths: ["course/p1/p1.2.md"] });
+const other = commit("s", { paths: ["tests/smoke.test.ts"] });
+const existing = new Set([...code.paths, ...other.paths]);
+
+it.each([
+  { name: "count from the board build", field: "`./app/page.tsx`", expected: "" },
+  { name: "change in the prediction commit", predictionPaths: other.paths, field: "`tests/smoke.test.ts`", expected: "" },
+  { name: "unchanged starter file", field: "`tests/smoke.test.ts`", expected: buildMessage },
+  { name: "file absent at prediction", files: new Set<string>(), field: "`app/page.tsx`", expected: buildMessage },
+  { name: "failed count", count: "Count missing.", field: "`app/page.tsx`", expected: usualMessage },
+  { name: "another code file changed later", later: [other], field: "`app/page.tsx`", expected: usualMessage },
+  { name: "named file changed later", later: [other], field: "`tests/smoke.test.ts`", expected: "" },
+  { name: "no backticks", field: "app/page.tsx", expected: usualMessage },
+])("checks the named file for $name", async ({ field, predictionPaths, files, count, later, expected }) => {
+  const { foundProblem, secondHistory } = await import("./history");
+  const history = [code, { ...prediction, paths: predictionPaths ?? [] }, noteCommit, ...(later ?? []), hand];
+  expect(foundProblem(secondHistory(history), field, existing, count ?? "", files ?? existing)).toBe(expected);
 });

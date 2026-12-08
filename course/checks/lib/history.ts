@@ -20,7 +20,7 @@ export function secondHistory(history: Commit[]) {
   const start = history.findIndex(c => c.p12Prediction);
   const later = start < 0 ? [] : history.slice(start + 1);
   const hand = later.findLast(c => /P1\.2/i.test(c.message) && /by hand/i.test(c.message));
-  return { started: start >= 0, later, hand };
+  return { started: start >= 0, built: history.slice(0, start + 1), later, hand };
 }
 type SecondHistory = ReturnType<typeof secondHistory>;
 export function handPaths(hand: Commit) {
@@ -31,11 +31,21 @@ export function handProblem({ started, hand }: SecondHistory) {
   if (!hand) return "Hand in the empty-column words with --by-hand.";
   return handPaths(hand).length === 1 ? "" : "Hand in just the one file you changed by hand.";
 }
-export function foundProblem({ started, later, hand }: SecondHistory, field: string, files: Set<string>) {
+export function foundProblem(
+  { started, built, later, hand }: SecondHistory,
+  field: string,
+  files: Set<string>,
+  count: string,
+  predictionFiles: Set<string>,
+) {
   if (!started) return "Hand in your prediction first.";
-  for (const match of field.matchAll(/`([^`\n]+)`/g)) {
-    const path = match[1].replace(/^\.\//, "");
-    if (files.has(path) && isCode(path) && later.some(c => c !== hand && c.paths.includes(path))) return "";
+  const paths = Array.from(field.matchAll(/`([^`\n]+)`/g), match => match[1].replace(/^\.\//, "")).filter(isCode);
+  const changes = later.filter(c => c !== hand);
+  if (paths.some(path => files.has(path) && changes.some(c => c.paths.includes(path)))) return "";
+
+  if (paths.length && count === "" && !changes.some(c => c.paths.some(isCode))) {
+    if (paths.some(path => predictionFiles.has(path) && built.some(c => c.paths.includes(path)))) return "";
+    return "The file you named was not changed while the board was built. Search the project for where the count is shown and name that file.";
   }
   return "Under What happened, put the path of the file changed for the count in backticks.";
 }
