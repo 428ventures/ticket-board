@@ -96,7 +96,9 @@ it.each([
 
 it("gives the exact update command in step one and keeps the new code out of the ticket", () => {
   const ticket = readFileSync("course/tickets/p2/p2-3-when-it-breaks.md", "utf8");
-  expect(ticket.split(/^1\. /m)[1].split(/^2\. /m)[0]).toContain("`npm run get-update -- p2.3`");
+  const stepOne = ticket.split(/^1\. /m)[1].split(/^2\. /m)[0];
+  expect(stepOne).toMatch(/^If your board is running, stop it with Ctrl\+C\./);
+  expect(stepOne).toContain("`npm run get-update -- p2.3`");
   expect(ticket).not.toContain("pending_cust");
   expect(ticket.toLowerCase()).not.toMatch(/\bcomma\b/);
 });

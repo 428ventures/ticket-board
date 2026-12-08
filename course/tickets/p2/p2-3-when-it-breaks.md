@@ -4,7 +4,7 @@ From the support lead for Juniper Tiles and Orbit Bakery, to the board owner.
 
 Our new support system sent an update. Two reports came in about the board. Use `course/p2/p2.3.md` to keep track of what you find.
 
-1. Bring in the update with `npm run get-update -- p2.3`. It arrives in a commit of its own, just like a teammate's change. Start your board with `npm run dev`.
+1. If your board is running, stop it with Ctrl+C. Bring in the update with `npm run get-update -- p2.3`. It arrives in a commit of its own, just like a teammate's change. Then start your board with `npm run dev`.
 
 2. **“The board does not start since the update.”** Read the error. What went wrong? Which file and line does it name? What did it expect there?
 

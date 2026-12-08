@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { checkDataFiles } from "./data-files.mjs";
 
 async function freePort() {
   const socket = createServer();
@@ -30,6 +31,9 @@ export async function fetchPage(base: string, mode: Mode, fetchLocal = fetch) {
 // Build once, read the page from the running board, then stop the server.
 export async function renderBoard<T = never>(cwd: string, mode: Mode,
   visit?: (base: string) => Promise<T>): Promise<Page & { visited?: T }> {
+  const problem = checkDataFiles(cwd);
+  if (problem) throw new Error(problem);
+
   const next = resolve(cwd, "node_modules/next/dist/bin/next");
   const env = { ...process.env, NEXT_TELEMETRY_DISABLED: "1" };
   const options = { cwd, env, stdio: mode === "check" ? "ignore" as const : "inherit" as const };

@@ -1,4 +1,11 @@
+import { checkDataFiles } from "./data-files.mjs";
 import { checkPort, parsePort } from "./port.mjs";
+
+const problem = checkDataFiles();
+if (problem) {
+  console.error(problem);
+  process.exit(1);
+}
 
 const args = process.argv.slice(2);
 let port;
