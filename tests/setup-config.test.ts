@@ -33,6 +33,11 @@ describe("codespace set-up", () => {
     expect(command).not.toMatch(/codex/i);
   });
 
+  it("keeps the side bar with Copilot's chat closed on first open", () => {
+    // https://code.visualstudio.com/docs/copilot/faq: "Set it to `hidden` to prevent the Chat view from opening automatically."
+    expect(container.customizations?.vscode?.settings).toEqual({ "workbench.secondarySideBar.defaultVisibility": "hidden" });
+  });
+
   it("forwards the board's port with a label and a pop-up", () => {
     expect(container.forwardPorts).toEqual([3000]);
     expect(container.portsAttributes?.["3000"]).toEqual({ label: "Ticket board", onAutoForward: "notify" });
