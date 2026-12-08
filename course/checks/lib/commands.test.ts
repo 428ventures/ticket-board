@@ -21,3 +21,11 @@ it("links a note to its full commit for HTTPS and SSH copies", async () => {
   }
   expect(noteLink("file:///copy", sha, "abcd123", "p1.1")).toBe("No GitHub copy yet. Your note at this commit: abcd123 course/p1/p1.1.md");
 });
+
+it("requests the empty-column render only when P1.1 is selected", async () => {
+  const { boardOptions } = await import("../registry");
+  expect(boardOptions(["p1.1"]).emptyColumn).toBe(true);
+  expect(boardOptions(["p1.1", "p1.2"]).emptyColumn).toBe(true);
+  expect(boardOptions(["p1.2"]).emptyColumn).toBe(false);
+  expect(boardOptions(["p1.0"]).emptyColumn).toBe(false);
+});

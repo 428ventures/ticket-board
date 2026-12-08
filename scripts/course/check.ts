@@ -2,7 +2,7 @@ import { parseArgs } from "node:util";
 import { changes, git, revision } from "../../course/checks/lib/repository";
 import { uncommittedWarning } from "../../course/checks/lib/uncommitted";
 import { line } from "../../course/checks/lib/labels";
-import { select, trainings } from "../../course/checks/registry";
+import { boardOptions, select, trainings } from "../../course/checks/registry";
 import { checkCopy } from "../../course/checks/p1-0";
 import { checkCounts, checkFirstBoard, inspectBoard } from "../../course/checks/p1-board";
 
@@ -32,7 +32,7 @@ async function main() {
     : git(repo, "rev-list", "--first-parent", "--max-parents=0", head).trim();
   const selected = requested ? [requested] : select(changes(repo, base, head).map(c => c.path));
   if (!selected.length) return;
-  const board = await inspectBoard(repo, base, head);
+  const board = await inspectBoard(repo, base, head, boardOptions(selected));
   for (const page of selected) report(page === "p1.1" ? checkFirstBoard(board) : checkCounts(board));
 }
 main().catch(error => {

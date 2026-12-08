@@ -9,6 +9,7 @@ const labels: Record<string, string> = {
   "P1.1-V4": "tickets grouped by status",
   "P1.1-V5": "your note's six fields are filled",
   "P1.1-V6": "prediction handed in before the code",
+  "P1.1-V7": "the empty column says so in words",
   "P1.2-V1": "the board starts",
   "P1.2-V2": "each column shows its count",
   "P1.2-V3": "the file you found holds the change",
