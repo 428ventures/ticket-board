@@ -4,6 +4,7 @@ export type Commit = {
   paths: string[];
   p11Prediction: boolean;
   p12Prediction: boolean;
+  p13Prediction: boolean;
 };
 
 export function isCode(path: string) {

@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 
 it("selects just the checked notes touched by a push", async () => {
   const { select } = await import("../registry");
-  expect(select(["app/page.tsx", "course/p1/p1.3.md", "course/learner.json"])).toEqual([]);
+  expect(select(["app/page.tsx", "course/p1/p1.3.md", "course/learner.json"])).toEqual(["p1.3"]);
   expect(select(["course/p1/p1.2.md", "course/p1/p1.1.md"])).toEqual(["p1.1", "p1.2"]);
 });
 

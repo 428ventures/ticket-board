@@ -24,3 +24,9 @@ it.each(["AGENTS.md", "CLAUDE.md"])("sets course file and tutor rules in %s", fi
     "- Do not write files or run commands that change them.",
   ].join("\n"));
 });
+
+it.each(["AGENTS.md", "CLAUDE.md"])("reserves saving, sending and the version address in %s", file => {
+  const rules = readFileSync(file, "utf8");
+  expect(rules).toContain("Saving and sending is the learner's to do. Do not run `git commit`, `git push` or `npm run hand-in` yourself. When asked to, explain what the command does and let the learner type it.");
+  expect(rules).toContain("Leave `app/api/` alone: the course reads it.");
+});

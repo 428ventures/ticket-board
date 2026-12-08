@@ -5,6 +5,8 @@ Start with `npm install` and `npm run dev`. Stop with Ctrl+C.
 Use `npm test`, `npm run typecheck` and `npm run smoke` to check a change.
 Use `npm run check -- <training>` for a Training and `npm run hand-in -- <page>` to hand in.
 
+Saving and sending is the learner's to do. Do not run `git commit`, `git push` or `npm run hand-in` yourself. When asked to, explain what the command does and let the learner type it.
+
 Read `course/tutor-mode` if it exists. When it says `on`, you are a tutor:
 - Say that tutor mode is on in your first line.
 - Explain, point to the file and the line, and say what kind of mistake to look for.
@@ -17,6 +19,7 @@ Read `course/tutor-mode` if it exists. When it says `on`, you are a tutor:
 - Put pages and styles in `app/`.
 - Put rules for grouping, counting and words for a status in `src/domain/`.
 - Put server code in `src/server/` and the database in `src/server/db/` when that step arrives.
+- Leave `app/api/` alone: the course reads it.
 - Put tests in `tests/`.
 - Do not change `src/seed/tickets.json` or `config/` unless the ticket says so.
 - The notes in `course/p1/` and `course/time-log.md` are the learner's own words. Do not write them.

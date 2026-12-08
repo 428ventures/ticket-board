@@ -1,0 +1,129 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fields } from "./lib/note";
+import { git } from "./lib/repository";
+import { checkOnline } from "./p1-3";
+
+const live = "https://board.example.com/tickets";
+const used = ["Question", "Request"];
+const notePath = "course/p1/p1.3.md";
+let repo: string;
+let base: string;
+
+function write(path: string, value: string) {
+  mkdirSync(dirname(join(repo, path)), { recursive: true });
+  writeFileSync(join(repo, path), value);
+}
+function save(message: string) {
+  git(repo, "add", ".");
+  git(repo, "commit", "-qm", message);
+}
+function settings(categories: string[]) {
+  write("config/board.settings.json", JSON.stringify({ name: "Tile desk", categories }));
+}
+function predict() {
+  write(notePath, "## What I predicted\nThe board will show Delivery.");
+  save("Predict the change");
+}
+function finish(link = live) {
+  write(notePath, fields.map(f => "## " + f + "\n" + (f === "Time" ? "10" :
+    f === "What happened" ? "I saw the board " + link : "My own board notes")).join("\n\n"));
+  save("Describe the result");
+}
+beforeEach(() => {
+  repo = mkdtempSync(join(process.cwd(), ".p13-test-"));
+  git(repo, "init", "-q");
+  git(repo, "config", "user.name", "Learner");
+  git(repo, "config", "user.email", "learner@example.com");
+  git(repo, "config", "commit.gpgsign", "false");
+  write(notePath, "## What I predicted\n<!-- Add your prediction here. -->");
+  write("src/seed/tickets.json", JSON.stringify({ tickets: used.map(category => ({ category })) }));
+  settings(used);
+  save("Start board");
+  base = git(repo, "rev-parse", "HEAD").trim();
+});
+afterEach(() => rmSync(repo, { recursive: true, force: true }));
+
+const fetchBoard = () => vi.fn(async () => new Response("<h1>TILE DESK</h1><p>delivery</p>"));
+const check = (fetchPage = fetchBoard(), allowLocalhost = false) =>
+  checkOnline(repo, base, "HEAD", fetchPage, { allowLocalhost });
+
+it("passes all five rows using the last settings change and first eligible link", async () => {
+  predict();
+  settings([...used, "Previous"]);
+  save("Hand in P1.2");
+  settings([...used, "Previous", "Delivery"]);
+  save("Track deliveries");
+  finish("https://raw.githubusercontent.com/a/b [board](" + live + ") https://second.example.com");
+  const fetchPage = fetchBoard();
+  const rows = await check(fetchPage);
+  expect(rows.map(r => [r.id, r.message])).toEqual([1, 2, 3, 4, 5].map(i => ["P1.3-V" + i, ""]));
+  expect(fetchPage).toHaveBeenCalledExactlyOnceWith(live, { signal: expect.any(AbortSignal) });
+});
+
+it("checks commit rows without calling fetch", async () => {
+  const fetchPage = fetchBoard();
+  const rows = await check(fetchPage);
+  expect(rows[0].message).toBe("Write a few words under What I asked for.");
+  expect(rows[1].message).toBe("Fill What I predicted in your P1.3 note, then save and send it before your categories.");
+  expect(fetchPage).not.toHaveBeenCalled();
+});
+it("requires a settings change strictly after the prediction", async () => {
+  settings([...used, "Delivery"]);
+  predict();
+  expect((await check())[1].message).toBe("Add your own categories to `config/board.settings.json`, then save and send them after your prediction.");
+});
+
+it.each([
+  { mixed: true, subject: "Hand in P1.2", categories: [], error: "Save the settings file in a commit of its own, with nothing else in it." },
+  { mixed: false, subject: "Hand in P1.2", categories: [], error: "Save your categories with your own `git commit` and a message that says why." },
+  { mixed: false, subject: "Trim categories", categories: ["Request"], error: "Add at least one category of your own to the list." },
+  { mixed: false, subject: "Track deliveries", categories: ["Delivery"], error: "Keep the categories your tickets use: Question, Request." },
+])("reports $error", async ({ mixed, subject, categories, error }) => {
+  predict();
+  settings(categories);
+  if (mixed) write(notePath, "## What I predicted\nI expect to see deliveries.");
+  save(subject);
+  expect((await check())[2].message).toBe(error);
+});
+it.each(["https://github.com/me/board", "http://127.0.0.1:3100", "http://board.example.com"])(
+  "asks for a live link for %s", async link => {
+    finish(link);
+    const fetchPage = fetchBoard();
+    const rows = await check(fetchPage);
+    expect(rows.slice(3).map(r => r.message)).toEqual(Array(2).fill("Paste your live link under What happened."));
+    expect(fetchPage).not.toHaveBeenCalled();
+  });
+it("permits loopback HTTP for the local board check", async () => {
+  finish("http://127.0.0.1:3100");
+  expect((await check(fetchBoard(), true))[3].pass).toBe(true);
+});
+it.each([async () => new Response("", { status: 201 }), async () => { throw new Error("timeout"); }])(
+  "reports an unanswered page on both live rows", async fetchPage => {
+    finish();
+    const rows = await check(vi.fn(fetchPage));
+    expect(rows.slice(3).map(r => r.message)).toEqual(Array(2).fill("Your live link did not answer. If you sent it just now, wait a minute and run the check again."));
+  });
+it.each([["Delivery", "Tile desk"], ["Tile desk <script>Delivery</script>", "Delivery"]])(
+  "names the first missing visible value", async (html, missing) => {
+    predict();
+    settings([...used, "Delivery"]);
+    save("Track deliveries");
+    finish();
+    const rows = await check(vi.fn(async () => new Response(html)));
+    expect(rows[3].pass).toBe(true);
+    expect(rows[4].message).toBe("Your live board does not show " + missing + " yet. If you sent it just now, wait a minute and run the check again.");
+  });
+
+it("finds earlier prediction and categories commits when the final note is pushed alone", async () => {
+  const { spawnSync } = await import("node:child_process");
+  predict();
+  settings([...used, "Delivery"]);
+  save("Track deliveries");
+  finish("");
+  const run = spawnSync(process.execPath, ["--import", import.meta.resolve("tsx"), join(process.cwd(), "scripts/course/check.ts"), "--changed", "--base", "HEAD^"], { cwd: repo, encoding: "utf8" });
+  expect(run.stdout).toContain("PASS P1.3-V2 (prediction sent before the categories)");
+  expect(run.stdout).toContain("PASS P1.3-V3 (your categories commit holds the settings file only)");
+  expect(run.stdout).toContain("FAIL P1.3-V4 (your live link answers)");
+});

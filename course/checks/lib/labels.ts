@@ -17,6 +17,11 @@ const labels: Record<string, string> = {
   "P1.2-V4": "by hand: one file",
   "P1.2-V5": "your new empty-column words show",
   "P1.2-V6": "your note's six fields are filled",
+  "P1.3-V1": "your note's six fields are filled",
+  "P1.3-V2": "prediction sent before the categories",
+  "P1.3-V3": "your categories commit holds the settings file only",
+  "P1.3-V4": "your live link answers",
+  "P1.3-V5": "the live board shows its name and your categories",
 };
 export function line(row: CheckResult) {
   const head = (row.pass ? "PASS " : "FAIL ") + row.id + " (" + labels[row.id] + ")";

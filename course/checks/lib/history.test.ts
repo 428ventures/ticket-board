@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import type { Commit } from "./history";
 
 const commit = (sha: string, extra: Partial<Commit> = {}): Commit =>
-  ({ sha, message: "", paths: [], p11Prediction: false, p12Prediction: false, ...extra });
+  ({ sha, message: "", paths: [], p11Prediction: false, p12Prediction: false, p13Prediction: false, ...extra });
 const prediction = commit("a", { p11Prediction: true, p12Prediction: true });
 const code = commit("b", { paths: ["app/page.tsx"] });
 const hand = commit("c", { message: "Hand in P1.2 (by hand)", paths: ["app/page.tsx", "course/p1/p1.2.md", "course/time-log.md"] });

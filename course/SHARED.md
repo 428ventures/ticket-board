@@ -16,6 +16,7 @@ in that starter and the starter's commit, so they can be brought up to date toge
 | `course/secrets-list.txt` | `course/secrets-list.txt` | `055b7b2` | As is |
 | `app/layout.tsx` | `app/layout.tsx` | `055b7b2` | Settings title and plain layout |
 | `app/api/health/route.ts` | `app/api/health/route.ts` | `055b7b2` | As is |
+| `app/api/version/route.ts` | `app/api/version/` | `f2eb592` | New here; the desk starter's `app/api/version/` is only a placeholder at `f2eb592`; it is to get the same |
 | `next.config.ts` | `next.config.ts` | `055b7b2` | Removed database packages |
 | `tsconfig.json` | `tsconfig.json` | `055b7b2` | Removed desk data folder |
 | `vitest.config.ts` | `vitest.config.ts` | `055b7b2` | Removed session setting |

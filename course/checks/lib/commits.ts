@@ -17,6 +17,7 @@ export function commits(repo: string, base: string, head: string): Commit[] {
       message: git(repo, "show", "-s", "--format=%B", sha).trim(),
       paths: changes(repo, sha + "^1", sha).map(change => change.path),
       p11Prediction: filled(first["What I asked for"]) && filled(first["What I predicted"]),
+      p13Prediction: filled(readNote(repo, sha, "p1.3")["What I predicted"]),
       p12Prediction: filled(readNote(repo, sha, "p1.2")["What I predicted"]),
     };
   });

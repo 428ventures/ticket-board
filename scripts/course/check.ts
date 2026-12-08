@@ -3,6 +3,7 @@ import { changes, git, revision } from "../../course/checks/lib/repository";
 import { uncommittedWarning } from "../../course/checks/lib/uncommitted";
 import { line } from "../../course/checks/lib/labels";
 import { boardOptions, select, trainings } from "../../course/checks/registry";
+import { checkOnline } from "../../course/checks/p1-3";
 import { checkCopy } from "../../course/checks/p1-0";
 import { checkCounts, checkFirstBoard, inspectBoard } from "../../course/checks/p1-board";
 
@@ -28,12 +29,19 @@ async function main() {
 
   const head = revision(repo, "HEAD");
   // A new main branch has an all-zero previous commit in its push event.
+  const root = () => git(repo, "rev-list", "--first-parent", "--max-parents=0", head).trim();
   const base = values.base && !/^0+$/.test(values.base) ? revision(repo, values.base)
-    : git(repo, "rev-list", "--first-parent", "--max-parents=0", head).trim();
+    : root();
   const selected = requested ? [requested] : select(changes(repo, base, head).map(c => c.path));
-  if (!selected.length) return;
-  const board = await inspectBoard(repo, base, head, boardOptions(selected));
-  for (const page of selected) report(page === "p1.1" ? checkFirstBoard(board) : checkCounts(board));
+  const boardPages = selected.filter(page => page === "p1.1" || page === "p1.2");
+  if (boardPages.length) {
+    const board = await inspectBoard(repo, base, head, boardOptions(boardPages));
+    for (const page of boardPages) report(page === "p1.1" ? checkFirstBoard(board) : checkCounts(board));
+  }
+  if (selected.includes("p1.3")) {
+    // The final note can arrive several pushes after the prediction.
+    report(await checkOnline(repo, values.changed ? root() : base, head));
+  }
 }
 main().catch(error => {
   console.error(error.message);
