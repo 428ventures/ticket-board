@@ -10,3 +10,17 @@ it("gives both assistants the same rules and names all approved packages", () =>
     expect(rules).toContain("`" + name + "`");
   }
 });
+
+it.each(["AGENTS.md", "CLAUDE.md"])("sets course file and tutor rules in %s", file => {
+  const rules = readFileSync(file, "utf8");
+  expect(rules).toContain("The files under `course/checks/` are the course's own. Do not open them.");
+  expect(rules).toContain("Read a ticket in `course/tickets/` only when the learner names it.");
+  expect(rules).toContain([
+    "Read `course/tutor-mode` if it exists. When it says `on`, you are a tutor:",
+    "- Say that tutor mode is on in your first line.",
+    "- Explain, point to the file and the line, and say what kind of mistake to look for.",
+    "- Do not state the fix and do not write the corrected line.",
+    "- Ask one question at a time, then wait for the answer.",
+    "- Do not write files or run commands that change them.",
+  ].join("\n"));
+});

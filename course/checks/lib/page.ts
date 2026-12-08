@@ -20,7 +20,7 @@ function runs(tickets: Entry[], text: string) {
     let start = text.indexOf(ticket.subject);
     while (ticket.subject && start >= 0) {
       const end = start + ticket.subject.length;
-      matches.push({ start, end, status: ticket.status });
+      matches.push({ start, end, status: ticket.status, firstSubject: ticket.subject });
       start = text.indexOf(ticket.subject, end);
     }
     return matches;
@@ -42,12 +42,19 @@ export function groupingProblem(tickets: Entry[], text: string) {
 export function countProblem(tickets: Entry[], text: string) {
   const incomplete = groupingProblem(tickets, text);
   if (incomplete) return incomplete;
-  let previousEnd = 0;
-  for (const group of runs(tickets, text)) {
+  const groups = runs(tickets, text);
+  let allBefore = true;
+  let allAfter = true;
+  for (const [i, group] of groups.entries()) {
     const count = tickets.filter(t => t.status === group.status).length;
-    const prefix = text.slice(previousEnd, group.start);
-    if (!new RegExp("\\b" + count + "\\b").test(prefix)) return "Show the ticket count before the first subject in " + group.status + ".";
-    previousEnd = group.end;
+    const number = new RegExp("\\b" + count + "\\b");
+    const before = text.slice(groups[i - 1]?.end ?? 0, group.start);
+    const after = text.slice(group.end, groups[i + 1]?.start ?? text.length);
+    allBefore = allBefore && number.test(before);
+    allAfter = allAfter && number.test(after);
+    if (!allBefore && !allAfter) {
+      return `Show how many tickets each column holds, in the same place for every column. The column that starts with "${group.firstSubject}" has no count there.`;
+    }
   }
   return "";
 }

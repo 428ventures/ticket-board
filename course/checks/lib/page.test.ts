@@ -32,9 +32,42 @@ it("accepts either column order and finds the first split status", async () => {
   expect(groupingProblem(tickets, "")).toBeTruthy();
 });
 
-it("requires a standalone count before each populated run", async () => {
+const newColumn = tickets.filter(ticket => ticket.status === "new");
+const openColumn = tickets.filter(ticket => ticket.status === "open");
+const newSubjects = newColumn.map(ticket => ticket.subject).reverse().join(" ");
+const openSubjects = openColumn.map(ticket => ticket.subject).join(" ");
+const countsBefore = `New ${newColumn.length} ${newSubjects} Open ${openColumn.length} ${openSubjects}`;
+const countsAfter = `New ${newSubjects} ${newColumn.length} tickets Open ${openSubjects} ${openColumn.length} tickets`;
+
+it.each([countsBefore, countsAfter])("accepts consistent counts in %s", async text => {
   const { countProblem } = await import("./page");
-  expect(countProblem(tickets, grouped)).toBe("");
+  expect(countProblem(tickets, text)).toBe("");
+});
+
+it("rejects alternating count placements", async () => {
+  const { countProblem } = await import("./page");
+  const mixed = `New ${newColumn.length} ${newSubjects} Open ${openSubjects} ${openColumn.length} tickets`;
+  expect(countProblem(tickets, mixed)).toBeTruthy();
+});
+
+it("names the first visible subject of the column missing its count", async () => {
+  const { countProblem } = await import("./page");
+  const text = `Open ${openSubjects} ${openColumn.length} tickets New ${newSubjects}`;
+  expect(countProblem(tickets, text)).toBe(
+    `Show how many tickets each column holds, in the same place for every column. The column that starts with "${newColumn[1].subject}" has no count there.`
+  );
+});
+
+it("rejects swapped counts in either placement", async () => {
+  const { countProblem } = await import("./page");
+  const swappedBefore = `New ${openColumn.length} ${newSubjects} Open ${newColumn.length} ${openSubjects}`;
+  const swappedAfter = `New ${newSubjects} ${openColumn.length} tickets Open ${openSubjects} ${newColumn.length} tickets`;
+  expect(countProblem(tickets, swappedBefore)).toBeTruthy();
+  expect(countProblem(tickets, swappedAfter)).toBeTruthy();
+});
+
+it("still rejects empty text, a wrong count and a missing count", async () => {
+  const { countProblem } = await import("./page");
   for (const text of ["", grouped.replace("new 2", "new 12"), grouped.replace("open 1", "open"), grouped.replace("2 Red", "Red") + " 2"]) {
     expect(countProblem(tickets, text)).toBeTruthy();
   }
