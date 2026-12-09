@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, expect, it } from "vitest";
@@ -51,8 +51,58 @@ function fixture() {
     return spawnSync(process.execPath, ["--import", import.meta.resolve("tsx"), resolve("scripts/course/update.ts"), page],
       { cwd: board, env, encoding: "utf8" });
   }
-  return { board, run, source };
+  return { board, run, source, root };
 }
+
+function isolatedConfig(root: string) {
+  const home = join(root, "home");
+  const global = join(root, "global.gitconfig");
+  mkdirSync(home);
+  writeFileSync(global, "");
+  return { ...process.env, HOME: home, GIT_CONFIG_GLOBAL: global, GIT_CONFIG_NOSYSTEM: "1" };
+}
+
+const identityMessage = `Git does not know who you are yet. Tell it, using the email on your GitHub account, then run this again:
+  git config user.name "Your Name"
+  git config user.email "you@example.com"
+In a codespace this is set for you.
+`;
+
+it.each([
+  ["no email", "user.email", "missing"],
+  ["no name", "user.name", "missing"],
+  ["empty email", "user.email", "empty"],
+  ["empty name", "user.name", "empty"],
+])("%s", (_name, key, value) => {
+  const { root, board, run, source } = fixture();
+  const env = isolatedConfig(root);
+  if (value === "missing") git(board, "config", "--local", "--unset", key);
+  else git(board, "config", "--local", key, "");
+  const head = git(board, "rev-parse", "HEAD");
+  const before = readFileSync(join(board, seed));
+  const result = run(source, "p2.3", env);
+  expect(result.stderr).toBe(identityMessage);
+  expect(result.status).toBe(1);
+  expect(result.stdout).toBe("");
+  expect(git(board, "status", "--porcelain")).toBe("");
+  expect(existsSync(join(board, record))).toBe(false);
+  expect(readFileSync(join(board, seed))).toEqual(before);
+  expect(git(board, "rev-parse", "HEAD")).toBe(head);
+  expect(existsSync(join(board, ".git/FETCH_HEAD"))).toBe(false);
+});
+
+it("the identity from the global config is enough", () => {
+  const { root, board, run, source } = fixture();
+  const env = isolatedConfig(root);
+  git(board, "config", "--local", "--unset", "user.name");
+  git(board, "config", "--local", "--unset", "user.email");
+  expect(run(source, "p2.3", env).stderr).toBe(identityMessage);
+
+  writeFileSync(env.GIT_CONFIG_GLOBAL, "[user]\n\tname = Global Learner\n\temail = global@example.com\n");
+  expect(run(source, "p2.3", env).status).toBe(0);
+  expect(git(board, "log", "-1", "--format=%cn <%ce>").trim()).toBe("Global Learner <global@example.com>");
+  expect(git(board, "diff", "--name-only", "HEAD^", "HEAD").trim().split("\n")).toEqual([record, seed]);
+});
 
 it("saves only the seed and record in one commit authored by Support lead and committed by Learner with the recipe message", () => {
   const { board, run } = fixture();

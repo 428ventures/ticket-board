@@ -6,6 +6,14 @@ import { applySteps, readRecipe, updateCommit } from "./update-recipe";
 
 const UPDATE_AUTHOR: "support lead" | "learner" = "support lead";
 
+function hasGitConfig(repo: string, key: string) {
+  try { return git(repo, "config", "--get", key).trim() !== ""; }
+  catch (error) {
+    if ((error as { status?: number }).status === 1) return false;
+    throw error;
+  }
+}
+
 function update(page: string) {
   if (process.argv.length !== 3 || !/^p\d+\.\d+$/.test(page)) throw new Error("Choose one page, like p2.3.");
   const repo = git(".", "rev-parse", "--show-toplevel").trim();
@@ -14,6 +22,12 @@ function update(page: string) {
   const seedPath = join(repo, seed);
   const recordPath = join(repo, record);
   if (git(repo, "status", "--porcelain").trim()) throw new Error("Save and send your work first (git status shows what is not saved).");
+  if (!hasGitConfig(repo, "user.name") || !hasGitConfig(repo, "user.email")) {
+    throw new Error(`Git does not know who you are yet. Tell it, using the email on your GitHub account, then run this again:
+  git config user.name "Your Name"
+  git config user.email "you@example.com"
+In a codespace this is set for you.`);
+  }
   if (existsSync(recordPath)) throw new Error("This update is already in.");
   const address = process.env.COURSE_UPDATES_URL ?? readFileSync(join(repo, "course/updates-source.txt"), "utf8").trim();
   if (address === "not-set-yet") throw new Error("The course's update address is not set yet. Ask your coach.");
