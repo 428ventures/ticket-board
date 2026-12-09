@@ -173,6 +173,18 @@ it("gives the exact update command in step one and keeps the new code out of the
   expect(ticket.toLowerCase()).not.toMatch(/\bcomma\b/);
 });
 
+it("asks for the renamed test with the function and leaves earlier failures alone", () => {
+  const ticket = readFileSync("course/tickets/p2/p2-3-when-it-breaks.md", "utf8");
+  const [stepTwo, rest] = ticket.split(/^2\. /m)[1].split(/^3\. /m);
+  const stepThree = rest.split(/^4\. /m)[0];
+  expect(stepTwo).toContain('git add -- "<file>"\n');
+  expect(stepThree).toContain("Then run `npm test`.");
+  expect(stepThree).toContain("change it to the new code (do not delete it)");
+  expect(stepThree).toContain("already failing before the update");
+  expect(stepThree).toContain("`npm run check -- p2.3` names any test this fix must repair.");
+  expect(stepThree).toContain('git add -- "<file>" "<test file>"\n   git commit -m "<why>"\n   git push origin main');
+});
+
 it("names the command get-update, never update, so it cannot be mistaken for npm update", () => {
   const scripts = JSON.parse(readFileSync("package.json", "utf8")).scripts;
   expect(scripts["get-update"]).toBe("node --import tsx scripts/course/update.ts");

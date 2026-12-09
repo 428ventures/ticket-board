@@ -1,4 +1,5 @@
-export function result(id: string, message = "") {
+export type CheckResult = { id: string; pass: boolean; message: string; note?: string };
+
+export function result(id: string, message = ""): CheckResult {
   return { id, pass: message === "", message };
 }
-export type CheckResult = ReturnType<typeof result>;

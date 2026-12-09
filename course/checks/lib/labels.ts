@@ -43,8 +43,13 @@ const labels: Record<string, string> = {
   "P2.3-V4": "both fixes are your own commits",
   "P2.3-V5": "the note names each line you fixed",
   "P2.3-V6": "your note's six fields are filled",
+  "P2.3-V7": "tests that passed before the update still pass",
 };
 export function line(row: CheckResult) {
   const head = (row.pass ? "PASS " : "FAIL ") + row.id + " (" + labels[row.id] + ")";
   return row.pass ? head : head + "  " + row.message;
+}
+
+export function lines(rows: CheckResult[]) {
+  return [...rows.map(line), ...rows.flatMap(row => row.note ? [row.note] : [])];
 }

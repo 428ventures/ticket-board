@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { changes, git, revision } from "../../course/checks/lib/repository";
 import { uncommittedWarning } from "../../course/checks/lib/uncommitted";
-import { line } from "../../course/checks/lib/labels";
+import { lines } from "../../course/checks/lib/labels";
 import { boardOptions, select, trainings } from "../../course/checks/registry";
 import { checkWhenItBreaks } from "../../course/checks/p2-3";
 import { checkStatusWords } from "../../course/checks/p2-2";
@@ -23,10 +23,8 @@ async function main() {
   const warning = uncommittedWarning(git(repo, "status", "--porcelain"));
   if (warning) console.log(warning + "\n");
   const report = (rows: Awaited<ReturnType<typeof checkCopy>>) => {
-    for (const row of rows) {
-      console.log(line(row));
-      if (!row.pass) process.exitCode = 1;
-    }
+    for (const text of lines(rows)) console.log(text);
+    if (rows.some(row => !row.pass)) process.exitCode = 1;
   };
   if (requested === "p1.0") return report(await checkCopy(repo));
 

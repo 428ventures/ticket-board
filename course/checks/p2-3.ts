@@ -5,6 +5,7 @@ import { note, noteProblem } from "./lib/note";
 import { changes, fileAt, git, snapshot } from "./lib/repository";
 import { result } from "./lib/result";
 import { learnerStatus, readStatusPages, ticketWordsProblem } from "./lib/status-words";
+import { redTests, runSuite, suiteProblem } from "./lib/suite";
 import { readPage } from "./lib/text";
 import type { OpenPage } from "./lib/ticket-build";
 import { seedPath } from "./lib/ticket-pages";
@@ -34,7 +35,7 @@ function separateFixes(repo: string, update: string, head: string) {
     if (files.some(file => file.kind === "A" && file.path.startsWith("course/updates/"))) continue;
     const paths = files.map(file => file.path);
     if (paths.includes(seedPath)) seedFixes.push(sha);
-    if (paths.some(codeFile)) codeFixes.push(sha);
+    if (paths.some(path => codeFile(path) && !path.startsWith("tests/") && !/\.test\.tsx?$/.test(path))) codeFixes.push(sha);
   }
   return seedFixes.some(seed => codeFixes.some(code => code !== seed));
 }
@@ -47,7 +48,19 @@ function namesFixes(tree: ReturnType<typeof snapshot>, field: string, details: R
     && refs.some(ref => codeFile(ref.path) && tree.read(ref.path).split(/\r\n|\r|\n/)[ref.line - 1]?.includes(details.rename.to));
 }
 
-export async function checkWhenItBreaks(repo: string, head: string) {
+async function checkSuite(repo: string, head: string, update: string, runner: typeof runSuite) {
+  const current = await runner(repo, head);
+  const red = current.suite ? redTests(current.suite) : [];
+  if (!red.length) return result("P2.3-V7", suiteProblem(null, current.suite));
+  const before = update ? await runner(repo, update + "^1", 180_000) : { suite: null, reason: "no parent" };
+  if (!before.suite) return {
+    ...result("P2.3-V7"),
+    note: `V7 could not run the tests from before the update (${before.reason}), so it cannot tell whether these were green then: ${red.join(", ")}`,
+  };
+  return result("P2.3-V7", suiteProblem(before.suite, current.suite));
+}
+
+export async function checkWhenItBreaks(repo: string, head: string, runner = runSuite) {
   const tree = snapshot(repo, head);
   const added = git(repo, "log", "--first-parent", "--diff-merges=first-parent", "--diff-filter=A", "--no-renames",
     "--reverse", "--format=%H", head, "--", record).trim().split("\n")[0];
@@ -79,5 +92,6 @@ export async function checkWhenItBreaks(repo: string, head: string) {
     result("P2.3-V5", namesFixes(tree, fields["What happened"], details) ? "" :
       'Under "What happened", name the file and line of each fix, like `src/seed/tickets.json:57`.'),
     result("P2.3-V6", noteProblem(fields)),
+    await checkSuite(repo, head, added, runner),
   ];
 }
