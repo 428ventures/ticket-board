@@ -1,0 +1,8 @@
+{
+  "page": "p2.3",
+  "message": "Update from the support lead: our new support system's status codes",
+  "steps": [
+    { "renameStatus": { "from": "waiting_on_customer", "to": "pending_cust" } },
+    { "dropCommaAfter": { "ticket": "T-105", "field": "subject" } }
+  ]
+}
