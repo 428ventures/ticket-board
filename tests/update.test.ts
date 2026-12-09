@@ -190,3 +190,7 @@ it("names the command get-update, never update, so it cannot be mistaken for npm
   expect(scripts["get-update"]).toBe("node --import tsx scripts/course/update.ts");
   expect(scripts.update).toBeUndefined();
 });
+
+it("ships the public update address in the course file", () => {
+  expect(readFileSync("course/updates-source.txt", "utf8")).toBe("https://github.com/428ventures/ticket-board.git\n");
+});

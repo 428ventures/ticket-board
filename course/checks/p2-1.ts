@@ -6,7 +6,7 @@ import { openTicket, pathAliases, predictionHistory, type OpenPage } from "./lib
 import { usedFiles } from "./lib/imports";
 import { routeFile } from "./lib/route-file";
 import { isCode } from "./lib/history";
-import { note, noteProblem } from "./lib/note";
+import { unfinishedNote } from "./lib/note";
 import { git, snapshot } from "./lib/repository";
 import { result } from "./lib/result";
 import { compact } from "./lib/text";
@@ -119,6 +119,6 @@ export async function checkTicketPages(repo: string, head: string) {
     result("P2.1-V5", age),
     result("P2.1-V6", sameSeed ? "" : "Put `src/seed/tickets.json` back exactly as it was before you changed it."),
     result("P2.1-V7", labelProblem(history.code.length >= 2, history.label, history.diff, text)),
-    result("P2.1-V8", noteProblem(note(raw))),
+    result("P2.1-V8", unfinishedNote(raw)),
   ];
 }

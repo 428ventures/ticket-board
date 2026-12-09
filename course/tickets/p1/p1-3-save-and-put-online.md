@@ -6,7 +6,9 @@ We would like a link that opens the board. Choose categories that suit the reque
 
 ## Acceptance criteria
 
-1. Put your board online using `<host address: given before the course starts>`.
+1. Put your board online: open https://vercel.com/new and sign in with GitHub. Choose **Import** next to your copy, change nothing, and press **Deploy**. (The first time, GitHub asks you to let the host see your repositories: allow it for your copy.)
+
+   When it says "Deployed", press **Visit**. Paste that short link, ending in `.vercel.app`, in your note. The longer link that names your account opens only for you.
 
    **If the host asks you to verify your identity** with a code by email, do it. When you are back, the project may
    exist with no deployment, and pressing Deploy again says the name already exists. Do not make a new project:

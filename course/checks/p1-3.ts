@@ -1,12 +1,14 @@
 import type { BoardData, BoardSettings } from "../../src/domain/board";
 import { commits } from "./lib/commits";
 import { clean } from "./lib/markdown";
-import { note, noteProblem } from "./lib/note";
+import { unfinishedNote } from "./lib/note";
 import { fileAt, snapshot } from "./lib/repository";
 import { result } from "./lib/result";
 import { readPage } from "./lib/text";
 
 const settingsPath = "config/board.settings.json";
+const visitMessage = "That link does not open your board for other people. On the host, press Visit on your project and paste that short link.";
+const maxRedirects = 5;
 const waitMessage = "If you sent it just now, wait a minute and run the check again.";
 
 function settingsAt(repo: string, ref: string): BoardSettings {
@@ -74,8 +76,20 @@ async function livePage(address: ReturnType<typeof firstLink>, fetchPage: typeof
     return { text: "", problem: "That link is your codespace's private preview: only you can open it. Paste the link your host gave you." };
   }
   try {
-    const response = await fetchPage(address.link, { signal: AbortSignal.timeout(15_000) });
-    if (response.status === 200) return { text: readPage(await response.text()).text.toLowerCase(), problem: "" };
+    const host = new URL(address.link).host;
+    let link = address.link;
+    for (let hops = 0; hops <= maxRedirects; hops++) {
+      const response = await fetchPage(link, { redirect: "manual", signal: AbortSignal.timeout(15_000) });
+      if (response.status === 200) return { text: readPage(await response.text()).text.toLowerCase(), problem: "" };
+      await response.body?.cancel();
+      if (response.status === 401) return { text: "", problem: visitMessage };
+      if (![301, 302, 303, 307, 308].includes(response.status)) break;
+      const location = response.headers.get("location");
+      const next = location && URL.parse(location, link);
+      if (!next || next.host !== host || !["http:", "https:"].includes(next.protocol) || hops === maxRedirects)
+        return { text: "", problem: visitMessage };
+      link = next.href;
+    }
   } catch {
     // A timeout and an unavailable host give the learner the same next step.
   }
@@ -90,7 +104,7 @@ export async function checkOnline(repo: string, base: string, head: string, fetc
   const missing = [name, ...history.added].find(value => !value || !page.text.includes(value.toLowerCase()));
   const visible = missing === undefined ? "" : "Your live board does not show " + (missing || "its name") + " yet. " + waitMessage;
   return [
-    result("P1.3-V1", noteProblem(note(raw))),
+    result("P1.3-V1", unfinishedNote(raw)),
     result("P1.3-V2", history.order),
     result("P1.3-V3", history.categories),
     result("P1.3-V4", page.problem),

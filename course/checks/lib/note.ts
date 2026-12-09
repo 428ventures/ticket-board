@@ -17,3 +17,7 @@ export function noteProblem(values: ReturnType<typeof note>) {
   }
   return "";
 }
+// An empty result means every field is finished. Otherwise the result explains the first unfinished field.
+export function unfinishedNote(raw: string) {
+  return noteProblem(note(raw));
+}

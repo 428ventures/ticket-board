@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fetchPage, renderBoard } from "../../scripts/serve-board";
 import type { BoardData } from "../../src/domain/board";
 import { usedFiles } from "./lib/imports";
-import { note, noteProblem } from "./lib/note";
+import { note, unfinishedNote } from "./lib/note";
 import { git, snapshot } from "./lib/repository";
 import { result } from "./lib/result";
 import { routeFile } from "./lib/route-file";
@@ -52,7 +52,8 @@ function namedLine(tree: ReturnType<typeof snapshot>, field: string, pages: Map<
 export async function checkStatusWords(repo: string, head: string) {
   const tree = snapshot(repo, head);
   const path = notePath("p2.2");
-  const fields = note(tree.read(path));
+  const raw = tree.read(path);
+  const fields = note(raw);
   const status = learnerStatus(fields["What I changed by hand"]);
   const data: BoardData = JSON.parse(tree.read(seedPath));
   const history = predictionHistory(repo, head, path);
@@ -99,6 +100,6 @@ export async function checkStatusWords(repo: string, head: string) {
     result("P2.2-V5", custom),
     result("P2.2-V6", status && original && ticketsBack(JSON.parse(original), data, status.code) ? "" :
       "Put the tickets in `src/seed/tickets.json` back exactly as they were; only your status is new."),
-    result("P2.2-V7", noteProblem(fields)),
+    result("P2.2-V7", unfinishedNote(raw)),
   ];
 }

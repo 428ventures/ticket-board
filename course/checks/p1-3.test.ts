@@ -46,22 +46,24 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(repo, { recursive: true, force: true }));
 
+const requestOptions = { redirect: "manual", signal: expect.any(AbortSignal) };
 const fetchBoard = () => vi.fn(async () => new Response("<h1>TILE DESK</h1><p>delivery</p>"));
 const check = (fetchPage = fetchBoard(), allowLocalhost = false) =>
   checkOnline(repo, base, "HEAD", fetchPage, { allowLocalhost });
 
-it("passes all five rows using the last settings change and first eligible link", async () => {
-  predict();
-  settings([...used, "Previous"]);
-  save("Try a category");
-  settings([...used, "Delivery"]);
-  save("Track deliveries");
-  finish("https://raw.githubusercontent.com/a/b [board](" + live + ") https://second.example.com");
-  const fetchPage = fetchBoard();
-  const rows = await check(fetchPage);
-  expect(rows.map(r => [r.id, r.message])).toEqual([1, 2, 3, 4, 5].map(i => ["P1.3-V" + i, ""]));
-  expect(fetchPage).toHaveBeenCalledExactlyOnceWith(live, { signal: expect.any(AbortSignal) });
-});
+it.each([live, "https://my-ticketing-board.vercel.app"])(
+  "passes all five rows for a plain 200 at the first eligible link %s", async link => {
+    predict();
+    settings([...used, "Previous"]);
+    save("Try a category");
+    settings([...used, "Delivery"]);
+    save("Track deliveries");
+    finish("https://raw.githubusercontent.com/a/b [board](" + link + ") https://second.example.com");
+    const fetchPage = fetchBoard();
+    const rows = await check(fetchPage);
+    expect(rows.map(r => [r.id, r.message])).toEqual([1, 2, 3, 4, 5].map(i => ["P1.3-V" + i, ""]));
+    expect(fetchPage).toHaveBeenCalledExactlyOnceWith(link, requestOptions);
+  });
 
 it("checks corrected and retained categories against the prediction", async () => {
   predict();
@@ -178,4 +180,44 @@ it("finds earlier prediction and categories commits when the final note is pushe
   expect(run.stdout).toContain("PASS P1.3-V2 (prediction sent before the categories)");
   expect(run.stdout).toContain("PASS P1.3-V3 (your categories commit holds the settings file only)");
   expect(run.stdout).toContain("FAIL P1.3-V4 (your live link answers)");
+});
+
+const visitMessage = "That link does not open your board for other people. On the host, press Visit on your project and paste that short link.";
+
+it.each([
+  ["a redirect to another host", { status: 302, headers: { Location: "https://login.example.com" } }],
+  ["a 401", { status: 401 }],
+] as const)("asks for the Visit link after %s", async (_name, init) => {
+  finish();
+  const fetchPage = vi.fn(async () => new Response(null, init));
+  const rows = await check(fetchPage);
+  expect(rows[3]).toMatchObject({ pass: false, message: visitMessage });
+  expect(rows[4].message).toBe(visitMessage);
+  expect(fetchPage).toHaveBeenCalledExactlyOnceWith(live, requestOptions);
+});
+
+it("follows five same-host redirects and checks the final 200 for the new category", async () => {
+  predict();
+  settings([...used, "Delivery"]);
+  save("Track deliveries");
+  finish();
+  const fetchPage = fetchBoard();
+  const paths = ["/pages/one", "two", "three", "four", "five"];
+  for (const location of paths) {
+    fetchPage.mockResolvedValueOnce(new Response(null, { status: 302, headers: { Location: location } }));
+  }
+  fetchPage.mockResolvedValueOnce(new Response("Tile desk"));
+  const rows = await check(fetchPage);
+  expect(rows[3].pass).toBe(true);
+  expect(rows[4].message).toBe("Your live board does not show Delivery yet. If you sent it just now, wait a minute and run the check again.");
+  expect(fetchPage.mock.calls).toEqual([live, ...["one", "two", "three", "four", "five"].map(
+    name => "https://board.example.com/pages/" + name)].map(url => [url, requestOptions]));
+});
+
+it("stops a same-host redirect loop after five hops and asks for the Visit link", async () => {
+  finish();
+  const fetchPage = vi.fn(async () => new Response(null, { status: 302, headers: { Location: live } }));
+  const rows = await check(fetchPage);
+  expect(rows[3]).toMatchObject({ pass: false, message: visitMessage });
+  expect(fetchPage).toHaveBeenCalledTimes(6);
 });

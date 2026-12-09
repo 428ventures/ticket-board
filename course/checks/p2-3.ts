@@ -1,7 +1,7 @@
 import { renderBoard } from "../../scripts/serve-board";
 import { readRecipe } from "../../scripts/course/update-recipe";
 import type { BoardData } from "../../src/domain/board";
-import { note, noteProblem } from "./lib/note";
+import { note, unfinishedNote } from "./lib/note";
 import { changes, fileAt, git, snapshot } from "./lib/repository";
 import { result } from "./lib/result";
 import { learnerStatus, readStatusPages, ticketWordsProblem } from "./lib/status-words";
@@ -65,7 +65,8 @@ export async function checkWhenItBreaks(repo: string, head: string, runner = run
   const added = git(repo, "log", "--first-parent", "--diff-merges=first-parent", "--diff-filter=A", "--no-renames",
     "--reverse", "--format=%H", head, "--", record).trim().split("\n")[0];
   const details = updateDetails(repo, added);
-  const fields = note(tree.read(notePath("p2.3")));
+  const raw = tree.read(notePath("p2.3"));
+  const fields = note(raw);
   const status = learnerStatus(note(tree.read(notePath("p2.2")))["What I changed by hand"]);
   let data: BoardData | undefined;
   try { data = JSON.parse(tree.read(seedPath)); } catch { /* The first report may still be open. */ }
@@ -91,7 +92,7 @@ export async function checkWhenItBreaks(repo: string, head: string, runner = run
       "Fix each report by hand and save each fix in a commit of your own."),
     result("P2.3-V5", namesFixes(tree, fields["What happened"], details) ? "" :
       'Under "What happened", name the file and line of each fix, like `src/seed/tickets.json:57`.'),
-    result("P2.3-V6", noteProblem(fields)),
+    result("P2.3-V6", unfinishedNote(raw)),
     await checkSuite(repo, head, added, runner),
   ];
 }

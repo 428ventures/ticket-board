@@ -9,7 +9,7 @@ import { filesAt, git, snapshot } from "./lib/repository";
 import { readPage } from "./lib/text";
 import { countProblem, groupingProblem, emptyWordsProblem, missingTicket, nameProblem } from "./lib/page";
 import { foundProblem, handPaths, handProblem, predictionProblem, secondHistory } from "./lib/history";
-import { note, noteProblem } from "./lib/note";
+import { note, unfinishedNote } from "./lib/note";
 import { result } from "./lib/result";
 
 export async function inspectBoard(repo: string, base: string, head: string, options = { emptyColumn: false }) {
@@ -58,14 +58,14 @@ export function checkFirstBoard({ tree, starts, history, data, settings, text, e
     result("P1.1-V2", nameProblem(settings.name, text)),
     result("P1.1-V3", missingTicket(data.tickets, text)),
     result("P1.1-V4", groupingProblem(data.tickets, text)),
-    result("P1.1-V5", noteProblem(note(tree.read("course/p1/p1.1.md")))),
+    result("P1.1-V5", unfinishedNote(tree.read("course/p1/p1.1.md"))),
     result("P1.1-V6", predictionProblem(history)),
     result("P1.1-V7", starts || emptyProblem),
     result("P1.1-V8", starts || categoryProblem),
   ];
 }
 export function checkCounts({ tree, starts, history, data, text, repo }: Board) {
-  const values = note(tree.read("course/p1/p1.2.md"));
+  const raw = tree.read("course/p1/p1.2.md");
   const second = secondHistory(history);
   const count = countProblem(data.tickets, text);
   const prediction = second.built.at(-1);
@@ -76,9 +76,9 @@ export function checkCounts({ tree, starts, history, data, text, repo }: Board) 
   return [
     result("P1.2-V1", starts),
     result("P1.2-V2", count),
-    result("P1.2-V3", foundProblem(second, values["What happened"], tree.files, count, predictionFiles)),
+    result("P1.2-V3", foundProblem(second, note(raw)["What happened"], tree.files, count, predictionFiles)),
     result("P1.2-V4", handProblem(second)),
     result("P1.2-V5", emptyWordsProblem(diff, text)),
-    result("P1.2-V6", noteProblem(values)),
+    result("P1.2-V6", unfinishedNote(raw)),
   ];
 }

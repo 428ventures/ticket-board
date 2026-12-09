@@ -30,3 +30,18 @@ it.each(["AGENTS.md", "CLAUDE.md"])("reserves saving, sending and the version ad
   expect(rules).toContain("Saving and sending is the learner's to do. Do not run `git commit`, `git push` or `npm run hand-in` yourself. When asked to, explain what the command does and let the learner type it.");
   expect(rules).toContain("Leave `app/api/` alone: the course reads it.");
 });
+
+it("tells the learner where to deploy and which link to paste in P1.3 step 1", () => {
+  const ticket = readFileSync("course/tickets/p1/p1-3-save-and-put-online.md", "utf8");
+  const step = ticket.split(/^1\. /m)[1].split(/^2\. /m)[0];
+  expect(ticket).not.toContain("<host address");
+  expect(step).toContain("https://vercel.com/new");
+  expect(step).toContain('press **Visit**. Paste that short link, ending in `.vercel.app`, in your note.');
+});
+
+it("describes saving, sending and the note link in the README Hand in row", () => {
+  const row = readFileSync("README.md", "utf8").split("\n").find(line => line.startsWith("| Hand in |"));
+  expect(row).toBeDefined();
+  expect(row).not.toMatch(/preview/i);
+  expect(row).toContain("saves your changes, sends them to GitHub and prints the link to your note");
+});

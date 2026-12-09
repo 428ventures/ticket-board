@@ -17,3 +17,15 @@ it("treats the counts hint in the P1.2 form as an empty answer", async () => {
   expect(raw).toContain("If the board already showed the counts, say so and that you asked for nothing.");
   expect(note(raw)["What I asked for"]).toBe("");
 });
+
+it("counts a note only when all six fields have answers outside the template comments", async () => {
+  const { fields, unfinishedNote } = await import("./note");
+  const form = (answer: (field: string) => string) =>
+    fields.map(field => "## " + field + "\n" + answer(field)).join("\n\n");
+  const comment = "<!-- Write at least 3 words here. -->";
+  const complete = form(field => comment + "\n" + (field === "Time" ? "25 minutes" : "Tiles fit together"));
+  expect(unfinishedNote(form(() => comment))).toBeTruthy();
+  expect(unfinishedNote(complete.replace("Tiles fit together", "Tiles fit"))).toBeTruthy();
+  expect(unfinishedNote(complete.replace("25 minutes", "some minutes"))).toBeTruthy();
+  expect(unfinishedNote(complete)).toBeFalsy();
+});

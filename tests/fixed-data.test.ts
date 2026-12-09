@@ -5,6 +5,7 @@ import { dayOne } from "../course/checks/lib/fixtures/day-one";
 
 const starterFiles = [
   "course/checks/lib/fixtures/day-one.ts",
+  "tests/check-quiet.test.ts",
   "tests/commands.test.ts",
   "tests/data-files.test.ts",
   "tests/fixed-data.test.ts",
