@@ -155,7 +155,7 @@ it.each(cases)("%s", async (_name, scenario, failed) => {
     expect(printed.slice(-3)).toEqual([
       "PASS P2.3-V7 (tests that passed before the update still pass)",
       line(rows[0]),
-      `V7 could not run the tests from before the update (time limit), so it cannot tell whether these were green then: ${testFile} > ${earlier.name}, ${testFile} > ${words.name}`,
+      `This check could not run the tests from before the update (time limit), so it cannot tell whether these were green then: ${testFile} > ${earlier.name}, ${testFile} > ${words.name}`,
     ]);
   }
   if (scenario === "absent") expect(rows[0].message).toBe("Bring the update in with npm run get-update -- p2.3.");

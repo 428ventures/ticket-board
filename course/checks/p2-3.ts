@@ -55,7 +55,7 @@ async function checkSuite(repo: string, head: string, update: string, runner: ty
   const before = update ? await runner(repo, update + "^1", 180_000) : { suite: null, reason: "no parent" };
   if (!before.suite) return {
     ...result("P2.3-V7"),
-    note: `V7 could not run the tests from before the update (${before.reason}), so it cannot tell whether these were green then: ${red.join(", ")}`,
+    note: `This check could not run the tests from before the update (${before.reason}), so it cannot tell whether these were green then: ${red.join(", ")}`,
   };
   return result("P2.3-V7", suiteProblem(before.suite, current.suite));
 }
