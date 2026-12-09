@@ -37,6 +37,12 @@ function beforeSave(repo: string) {
   };
 }
 
+// Uses only what this copy already knows about GitHub: no network call.
+function aheadOfGitHub(repo: string) {
+  try { git(repo, "rev-parse", "--verify", "--quiet", "refs/remotes/origin/main"); } catch { return false; }
+  return git(repo, "rev-list", "--count", "refs/remotes/origin/main..HEAD").trim() !== "0";
+}
+
 function rebaseInProgress(repo: string) {
   return ["rebase-merge", "rebase-apply"].some(dir => {
     const path = git(repo, "rev-parse", "--git-path", dir).trim();
@@ -78,7 +84,11 @@ function handIn() {
   if (page.startsWith("p2.")) return console.log(manual);
 
   const repo = git(".", "rev-parse", "--show-toplevel").trim();
-  if (!git(repo, "status", "--porcelain").trim()) return console.log("Nothing to commit.");
+  let remote = "";
+  try { remote = git(repo, "remote", "get-url", "origin").trim(); } catch { /* Local copy. */ }
+  // A clean copy may still hold a saved commit that could not be sent last time.
+  const resend = !git(repo, "status", "--porcelain").trim();
+  if (resend && !(remote && aheadOfGitHub(repo))) return console.log("Nothing to commit.");
   try {
     for (const field of ["user.name", "user.email"]) {
       if (!git(repo, "config", "--get", field).trim()) throw new Error();
@@ -86,12 +96,13 @@ function handIn() {
   } catch {
     throw new Error('Set your Git identity with git config user.name "Your name" and git config user.email "you@example.com".');
   }
-  let remote = "";
-  try { remote = git(repo, "remote", "get-url", "origin").trim(); } catch { /* Local copy. */ }
-  const restore = remote ? beforeSave(repo) : undefined;
-  git(repo, "add", "-A");
-  if (!git(repo, "diff", "--cached", "--name-only").trim()) return console.log("Nothing to commit.");
-  git(repo, "commit", "-m", message(page, !!values["by-hand"]));
+  // On a resend nothing new is saved, so a declined change leaves HEAD where it is.
+  const restore = resend ? () => {} : remote ? beforeSave(repo) : undefined;
+  if (!resend) {
+    git(repo, "add", "-A");
+    if (!git(repo, "diff", "--cached", "--name-only").trim()) return console.log("Nothing to commit.");
+    git(repo, "commit", "-m", message(page, !!values["by-hand"]));
+  }
   if (restore) {
     sendStep(repo, "fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main");
     bringInStartUp(repo, restore);

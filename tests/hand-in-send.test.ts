@@ -166,6 +166,34 @@ describe.each(["p1.1", "p1.2"])("%s", page => {
     f.saved(f.start, "template\n");
     expect(f.git(f.bare, "rev-parse", "main")).toBe(f.start);
   });
+
+  it.each(["nothing new on GitHub", "the start-up change on GitHub"])(
+    "sends a saved commit again on the next run, with %s", scenario => {
+      const f = fixture(page);
+      const hook = join(f.bare, "hooks/pre-receive");
+      writeFileSync(hook, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+      f.editNote();
+      expect(f.run(1)[0]).toBe("Your work is saved in a commit, but it could not be sent. Ask your coach.");
+      rmSync(hook);
+      const startup = scenario === "nothing new on GitHub" ? f.start : f.publish(learner, "owner\n");
+      const lines = f.run(0);
+      expect(lines).toEqual(scenario === "nothing new on GitHub" ? [f.link()]
+        : ["Brought in the board's start-up change from GitHub first.", f.link()]);
+      f.saved(startup, scenario === "nothing new on GitHub" ? "template\n" : "owner\n");
+      expect(f.git(f.bare, "rev-parse", "main")).toBe(f.head());
+    });
+
+  it("says there is nothing to commit, without going online, when everything is sent", () => {
+    const f = fixture(page);
+    f.editNote();
+    expect(f.run(0)).toEqual([f.link()]);
+    const sent = f.head();
+    // Any fetch or push would now fail: the address leads nowhere.
+    f.git(f.board, "remote", "set-url", "origin", f.bare + "-missing");
+    expect(f.run(0)).toEqual(["Nothing to commit."]);
+    expect(f.head()).toBe(sent);
+    expect(f.git(f.board, "status", "--porcelain")).toBe("");
+  });
 });
 
 it("matches the start-up script and workflow to the single allowed file", () => {
