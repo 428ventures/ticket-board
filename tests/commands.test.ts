@@ -45,7 +45,7 @@ it("hands in all changes once and leaves ignored files out", () => {
   writeFileSync(join(cwd, "scratch.tmp"), "scratch");
   writeFileSync(join(cwd, "course/note.md"), "A prediction");
   const output = command(cwd, "hand-in", "p1.2", "--by-hand");
-  expect(output).toContain("Would run: git push origin main");
+  expect(output).toContain("This copy is not on GitHub yet. Your work is saved in a commit.");
   expect(output).toContain(git("rev-parse", "--short", "HEAD") + " course/p1/p1.2.md");
   expect(git("log", "-1", "--format=%s")).toBe("Hand in P1.2 (by hand)");
   expect(git("ls-files")).toBe(".gitignore\ncourse/note.md");

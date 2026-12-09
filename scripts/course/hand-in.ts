@@ -1,13 +1,81 @@
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { git } from "../../course/checks/lib/repository";
-import { manual, message, noteLink } from "./hand-in-lines";
+import { askCoach, broughtIn, isOnlyStartUpChange, learnerPath, localSave, manual, message, noteLink,
+  p13Manual, sendFailure } from "./hand-in-lines";
+
+function canBringInStartUp(repo: string) {
+  const commits = git(repo, "rev-list", "--max-count=2", "HEAD..origin/main").trim();
+  const incoming = commits ? commits.split("\n").map(sha =>
+    git(repo, "diff-tree", "--root", "-m", "-r", "--no-commit-id", "--no-renames", "--name-only", "-z", sha)
+      .split("\0").filter(Boolean)) : [];
+  const learnerTouched = git(repo, "rev-list", "-1", "--full-history", "origin/main..HEAD", "--", learnerPath).trim();
+  return isOnlyStartUpChange(incoming, learnerTouched !== "");
+}
+
+function needsStartUp(repo: string) {
+  try {
+    git(repo, "merge-base", "--is-ancestor", "origin/main", "HEAD");
+    return false;
+  } catch (error) {
+    if ((error as { status: number }).status === 1) return true;
+    throw error;
+  }
+}
+
+// A declined history change must leave even a partially staged note as it was.
+function beforeSave(repo: string) {
+  const index = resolve(repo, git(repo, "rev-parse", "--git-path", "index").trim());
+  const originalIndex = existsSync(index) ? readFileSync(index) : undefined;
+  return (saved: string) => {
+    const [, parent] = git(repo, "rev-list", "--parents", "-1", saved).trim().split(" ");
+    if (parent) git(repo, "update-ref", "HEAD", parent, saved);
+    else git(repo, "update-ref", "-d", "HEAD", saved);
+    if (originalIndex) writeFileSync(index, originalIndex);
+    else rmSync(index, { force: true });
+  };
+}
+
+function rebaseInProgress(repo: string) {
+  return ["rebase-merge", "rebase-apply"].some(dir => {
+    const path = git(repo, "rev-parse", "--git-path", dir).trim();
+    return existsSync(resolve(repo, path));
+  });
+}
+
+function bringInStartUp(repo: string, restore: (saved: string) => void) {
+  if (!needsStartUp(repo)) return;
+  const saved = git(repo, "rev-parse", "HEAD").trim();
+  if (canBringInStartUp(repo) && !rebaseInProgress(repo)) {
+    try {
+      git(repo, "rebase", "origin/main");
+      console.log(broughtIn);
+      return;
+    } catch {
+      // A hook can refuse before Git creates any state for --abort to clean up.
+      try { git(repo, "rebase", "--abort"); } catch (error) {
+        if (rebaseInProgress(repo)) throw error;
+      }
+    }
+  }
+  restore(saved);
+  throw new Error(askCoach);
+}
+
+function sendStep(repo: string, ...args: string[]) {
+  try { git(repo, ...args); } catch (error) {
+    throw new Error(sendFailure((error as { stderr: string }).stderr));
+  }
+}
 
 function handIn() {
   const { positionals, values } = parseArgs({ allowPositionals: true, options: { "by-hand": { type: "boolean" } } });
   const page = positionals[0]?.toLowerCase();
   if (positionals.length !== 1 || !["p1.1", "p1.2", "p1.3", "p2.1", "p2.2", "p2.3"].includes(page))
     throw new Error("Choose p1.1, p1.2, p1.3, p2.1, p2.2 or p2.3.");
-  if (page === "p1.3" || page === "p2.1" || page === "p2.2" || page === "p2.3") return console.log(manual);
+  if (page === "p1.3") return console.log(p13Manual);
+  if (page.startsWith("p2.")) return console.log(manual);
 
   const repo = git(".", "rev-parse", "--show-toplevel").trim();
   if (!git(repo, "status", "--porcelain").trim()) return console.log("Nothing to commit.");
@@ -18,12 +86,19 @@ function handIn() {
   } catch {
     throw new Error('Set your Git identity with git config user.name "Your name" and git config user.email "you@example.com".');
   }
+  let remote = "";
+  try { remote = git(repo, "remote", "get-url", "origin").trim(); } catch { /* Local copy. */ }
+  const restore = remote ? beforeSave(repo) : undefined;
   git(repo, "add", "-A");
   if (!git(repo, "diff", "--cached", "--name-only").trim()) return console.log("Nothing to commit.");
   git(repo, "commit", "-m", message(page, !!values["by-hand"]));
-  console.log("Would run: git push origin main");
-  let remote = "";
-  try { remote = git(repo, "remote", "get-url", "origin").trim(); } catch { /* Local copy. */ }
+  if (restore) {
+    sendStep(repo, "fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main");
+    bringInStartUp(repo, restore);
+    sendStep(repo, "push", "origin", "main");
+  } else {
+    console.log(localSave);
+  }
   console.log(noteLink(remote, git(repo, "rev-parse", "HEAD").trim(), git(repo, "rev-parse", "--short", "HEAD").trim(), page));
 }
 try { handIn(); } catch (error) {

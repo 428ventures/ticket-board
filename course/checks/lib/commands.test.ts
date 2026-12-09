@@ -50,3 +50,30 @@ it("pushes in every ticket the way hand-in prints it", async () => {
   expect(pushes.length).toBeGreaterThan(0);
   expect(pushes.filter(([, line]) => line !== push)).toEqual([]);
 });
+
+it("prints the add command each manual ticket uses", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { execFileSync } = await import("node:child_process");
+  const { manual } = await import("../../../scripts/course/hand-in-lines");
+  const oneFile = 'git add -- "<file>"';
+  const p13 = "P1.3 is handed in by hand: add only the file the step names.\n" +
+    oneFile + '\ngit commit -m "<why>"\ngit push origin main';
+  for (const [page, ticket] of [
+    ["p1.3", "p1/p1-3-save-and-put-online"], ["p2.1", "p2/p2-1-a-page-for-each-ticket"],
+    ["p2.2", "p2/p2-2-status-in-plain-words"], ["p2.3", "p2/p2-3-when-it-breaks"],
+  ]) {
+    const printout = execFileSync(process.execPath, ["--import", import.meta.resolve("tsx"), "scripts/course/hand-in.ts", page],
+      { encoding: "utf8" }).trimEnd();
+    expect(printout).toBe(page === "p1.3" ? p13 : manual);
+    const text = readFileSync("course/tickets/" + ticket + ".md", "utf8");
+    const adds = text.split("\n").map(line => line.trim()).filter(line => line.startsWith("git add "));
+    expect(adds.length).toBeGreaterThan(0);
+    for (const add of adds) {
+      if (!printout.split("\n").includes(add)) {
+        expect(add).toMatch(/^git add (?:-- )?(?:[\w.-]+\/[\w./-]+|"<file>"(?: "<test file>")?)$/);
+      }
+    }
+    if (page === "p1.3") expect(text).not.toContain("git add -A");
+    if (page === "p2.1" || page === "p2.2") expect(text.replace(/^   /gm, "")).toContain(manual);
+  }
+});

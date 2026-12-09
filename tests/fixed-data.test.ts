@@ -8,6 +8,7 @@ const starterFiles = [
   "tests/commands.test.ts",
   "tests/data-files.test.ts",
   "tests/fixed-data.test.ts",
+  "tests/hand-in-send.test.ts",
   "tests/health.test.ts",
   "tests/instructions.test.ts",
   "tests/leftovers.test.ts",
