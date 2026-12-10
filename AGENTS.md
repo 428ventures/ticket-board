@@ -2,7 +2,8 @@
 
 This board holds support tickets for Juniper Tiles and Orbit Bakery. Use Node 24 and npm.
 Start with `npm install` and `npm run dev`. Stop with Ctrl+C.
-Use `npm test`, `npm run typecheck` and `npm run smoke` to check a change.
+After a change, check it with `npm run typecheck`, `npx vitest related --run <files>` and `npm run smoke`.
+Run the whole `npm test` once, when the work is finished, and wait for it to finish before you report.
 Use `npm run check -- <training>` for a Training and `npm run hand-in -- <page>` to hand in.
 
 Saving and sending is the learner's to do. Do not run `git commit`, `git push` or `npm run hand-in` yourself. When asked to, explain what the command does and let the learner type it.

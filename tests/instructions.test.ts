@@ -25,6 +25,15 @@ it.each(["AGENTS.md", "CLAUDE.md"])("sets course file and tutor rules in %s", fi
   ].join("\n"));
 });
 
+it.each(["AGENTS.md", "CLAUDE.md"])("checks a change quickly and runs the whole suite once, waiting for it, in %s", file => {
+  const rules = readFileSync(file, "utf8");
+  expect(rules).toContain([
+    "After a change, check it with `npm run typecheck`, `npx vitest related --run <files>` and `npm run smoke`.",
+    "Run the whole `npm test` once, when the work is finished, and wait for it to finish before you report.",
+  ].join("\n"));
+  expect(rules).not.toContain("Use `npm test`, `npm run typecheck` and `npm run smoke` to check a change.");
+});
+
 it.each(["AGENTS.md", "CLAUDE.md"])("reserves saving, sending and the version address in %s", file => {
   const rules = readFileSync(file, "utf8");
   expect(rules).toContain("Saving and sending is the learner's to do. Do not run `git commit`, `git push` or `npm run hand-in` yourself. When asked to, explain what the command does and let the learner type it.");
