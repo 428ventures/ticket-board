@@ -2,6 +2,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { git } from "../../course/checks/lib/repository";
+import { predictionMissing } from "./hand-in-guard";
 import { askCoach, broughtIn, isOnlyStartUpChange, learnerPath, localSave, manual, message, noteLink,
   p13Manual, sendFailure } from "./hand-in-lines";
 
@@ -99,6 +100,10 @@ function handIn() {
   // On a resend nothing new is saved, so a declined change leaves HEAD where it is.
   const restore = resend ? () => {} : remote ? beforeSave(repo) : undefined;
   if (!resend) {
+    if (page === "p1.1" || page === "p1.2") {
+      const warning = predictionMissing(repo, page);
+      if (warning) throw new Error(warning);
+    }
     git(repo, "add", "-A");
     if (!git(repo, "diff", "--cached", "--name-only").trim()) return console.log("Nothing to commit.");
     git(repo, "commit", "-m", message(page, !!values["by-hand"]));

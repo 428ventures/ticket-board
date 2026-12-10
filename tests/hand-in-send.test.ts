@@ -38,6 +38,8 @@ function fixture(page: string) {
   const bare = join(root, "origin.git");
   const other = join(root, "other");
   const note = `course/p1/${page}.md`;
+  const finishedNote = "## What I asked for\n\nShow the open tickets.\n\n" +
+    "## What I predicted\n\nI expected to see three open tickets.\n";
   init(board);
   mkdirSync(join(board, "course/p1"), { recursive: true });
   writeFileSync(join(board, learner), "template\n");
@@ -62,7 +64,7 @@ esac
   function editNote() {
     writeFileSync(join(board, note), "staged\n");
     git(board, "add", "--", note);
-    writeFileSync(join(board, note), "finished\n");
+    writeFileSync(join(board, note), finishedNote);
   }
   function publish(file: string, text: string) {
     writeFileSync(join(other, file), text);
@@ -86,7 +88,7 @@ esac
     expect(git(board, "log", "-1", "--format=%s")).toBe("Hand in " + page.toUpperCase());
     expect(git(board, "diff", "--name-only", parent, "HEAD")).toBe(note);
     expect(git(board, "status", "--porcelain")).toBe("");
-    expect(git(board, "show", "HEAD:" + note)).toBe("finished");
+    expect(git(board, "show", "HEAD:" + note)).toBe(finishedNote.trimEnd());
     expect(readFileSync(join(board, learner), "utf8")).toBe(owner);
   }
   function snapshot() {
